@@ -4,7 +4,7 @@ import { useAppSelector, useCanWrite, useColleaguesSorted, useWrite } from "../s
 import { selectEmailDomain } from "../state/selectors";
 import type { Colleague } from "../types";
 import { emailError, normalizeDomain, normalizePayUrl, personKey } from "../utils";
-import { ConfirmButton } from "./ui";
+import { ConfirmButton } from "./ConfirmButton";
 import { between, btn, btnGhost, btnPrimary, cx, empty, emptyTitle, err, fieldLabel, grid2, listRow, method, mono, muted, panel, panelFlush, row, small, stack } from "../cls";
 
 export default function Colleagues() {

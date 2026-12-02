@@ -18,17 +18,29 @@ export type LunchStatus = "aperto" | "inviato";
 
 export type PaymentMethod = "satispay" | "paypal" | "contanti";
 
+/** Pagamento di un ristorante del pranzo. */
+export interface RestaurantPayment {
+  /** chi paga il ristorante e raccoglie le quote */
+  payer?: string;
+  /** metodi con cui chi paga accetta i rimborsi */
+  paymentMethods?: PaymentMethod[];
+  /** quote segnate come pagate da chi paga: chiave = personKey del collega */
+  paid?: Record<string, boolean>;
+}
+
 export interface Lunch {
   id: string;
   /** YYYY-MM-DD, scelta da chi apre il pranzo */
   date: string;
   restaurantIds: string[];
   openedBy: string;
-  /** chi paga il ristorante e raccoglie le quote */
+  /** pagamento per ristorante: chiave = id del ristorante. Si legge con paymentFor(). */
+  payments?: Record<string, RestaurantPayment>;
+  /** @deprecated pranzi vecchi: pagamento unico, vale per i ristoranti senza una voce in payments */
   payer?: string;
-  /** metodi con cui chi paga accetta i rimborsi */
+  /** @deprecated vedi payer */
   paymentMethods?: PaymentMethod[];
-  /** quote segnate come pagate da chi paga: chiave = personKey del collega */
+  /** @deprecated vedi payer */
   paid?: Record<string, boolean>;
   status: LunchStatus;
   createdAt: number;

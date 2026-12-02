@@ -1,18 +1,18 @@
 import { useRef, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { useAppSelector, useRestName } from "../state/hooks";
 import { selectCanon, selectNameLabel, selectRestaurants } from "../state/selectors";
 import type { Lunch, Order } from "../types";
-import { MethodChips } from "./Payment";
 import { aggregate, euro, ls, peopleOf, pieces, restaurantText, sum } from "../utils";
-import { CopyButton, PhoneLink } from "./ui";
+import { CopyButton } from "./CopyButton";
+import { PhoneLink } from "./PhoneLink";
 import Shares from "./Shares";
-import { badge, between, check, code, copyText, cx, empty, emptyTitle, muted, num, panel, payline, row, small, total, totalNum } from "../cls";
+import { badge, between, check, code, copyText, cx, empty, emptyTitle, muted, num, panel, row, small, total, totalNum } from "../cls";
 
-export default function Summary({ lunch, orders, rids }: { lunch: Lunch; orders: Order[]; rids: string[] }) {
+/** Riepilogo di un ristorante del pranzo: lista da mandare al ristorante e quote dei colleghi. */
+export default function Summary({ lunch, rid, orders }: { lunch: Lunch; rid: string; orders: Order[] }) {
   const { t } = useTranslation();
   const [includeNames, setIncludeNames] = useState(() => ls.get("pranzo-nomi", "0") === "1");
-  const nameLabel = useAppSelector(selectNameLabel);
   const canon = useAppSelector(selectCanon);
 
   if (!orders.length) {
@@ -31,27 +31,19 @@ export default function Summary({ lunch, orders, rids }: { lunch: Lunch; orders:
           <div className={small}>{t("summary.header", { people: t("common.people", { count: people.length }), dishes: t("copy.dishes", { count: pieces(orders) }) })}</div>
           <b className="font-display text-[1.8rem] tabular-nums">{euro(sum(orders))}</b>
         </div>
-        {(lunch.payer || !!lunch.paymentMethods?.length) && (
-          <div className={cx(payline, "opacity-90")}>
-            {lunch.payer && <span><Trans i18nKey="common.pays" values={{ name: nameLabel(lunch.payer) }} components={{ b: <b /> }} /></span>}
-            <MethodChips lunch={lunch} className="inline-block rounded-full bg-accent-fg px-[9px] py-0.5 text-[0.78rem] font-semibold text-accent" />
-          </div>
-        )}
       </div>
 
       <div className={cx(row, between)}>
-        <h2>{t("summary.listsTitle")}</h2>
+        <h2>{t("summary.listTitle")}</h2>
         <label className={check(includeNames)}>
           <input type="checkbox" checked={includeNames} onChange={(e) => { setIncludeNames(e.target.checked); ls.set("pranzo-nomi", e.target.checked ? "1" : "0"); }} />
           {t("summary.includeNames")}
         </label>
       </div>
 
-      {rids.map((rid) => (
-        <RestaurantSummary key={rid} lunch={lunch} rid={rid} orders={orders.filter((o) => o.restaurantId === rid)} includeNames={includeNames} />
-      ))}
+      <RestaurantSummary lunch={lunch} rid={rid} orders={orders} includeNames={includeNames} />
 
-      <Shares lunch={lunch} people={people} rids={rids} />
+      <Shares lunch={lunch} rid={rid} people={people} />
     </>
   );
 }

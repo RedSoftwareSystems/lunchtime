@@ -122,11 +122,14 @@ export default function OrderForm({ lunch, rids, draft: d, setDraft }: Props) {
             placeholder={t("order.colleaguePlaceholder")} aria-label={t("order.colleague")}
             emptyText={colleagueOpts.length ? t("common.notListed") : t("order.noColleagues")} />
         </label>
-        <label className={fieldLabel}>{t("order.restaurant")}
-          <select value={rid} onChange={(e) => set({ rid: e.target.value })}>
-            {rids.map((id) => <option key={id} value={id}>{restName(id)}</option>)}
-          </select>
-        </label>
+        {/* Nel dettaglio del pranzo il ristorante è quello della tab: la tendina serve solo se ce n'è più d'uno. */}
+        {rids.length > 1 ? (
+          <label className={fieldLabel}>{t("order.restaurant")}
+            <select value={rid} onChange={(e) => set({ rid: e.target.value })}>
+              {rids.map((id) => <option key={id} value={id}>{restName(id)}</option>)}
+            </select>
+          </label>
+        ) : <div className="max-[680px]:hidden" />}
         <label className={fieldLabel}><span>{t("order.code")}<span className={req} aria-hidden>*</span></span>
           <Combobox value={d.code} onChange={(v) => set({ code: v })} options={codeOptions}
             inputRef={codeRef} inputClassName={mono} valueClassName={codeCls} aria-label={t("order.code")}

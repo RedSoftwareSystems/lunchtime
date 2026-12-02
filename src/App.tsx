@@ -30,5 +30,5 @@ function CurrentView() {
   if (tab === "ristoranti") return <Restaurants />;
   if (tab === "colleghi") return <Colleagues />;
   if (tab === "storico") return <History />;
-  return lunch ? <LunchDetail key={lunch.id} lunch={lunch} initialSub={lunchView.sub} /> : <LunchList />;
+  return lunch ? <LunchDetail key={lunch.id} lunch={lunch} initialSub={lunchView.sub} initialRid={lunchView.rid} /> : <LunchList />;
 }

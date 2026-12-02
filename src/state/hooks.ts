@@ -56,7 +56,7 @@ export function useColleaguesSorted() {
 export function useNavigation() {
   const dispatch = useAppDispatch();
   return useMemo(() => ({
-    openLunch: (id: string, sub?: LunchSub) => { dispatch(lunchOpened({ id, sub })); },
+    openLunch: (id: string, sub?: LunchSub, rid?: string) => { dispatch(lunchOpened({ id, sub, rid })); },
     closeLunch: (toTab?: Tab) => { dispatch(lunchClosed(toTab)); },
   }), [dispatch]);
 }

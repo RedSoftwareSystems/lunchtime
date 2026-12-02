@@ -26,7 +26,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <div className="mx-auto grid max-w-[960px] gap-5">
+      <div className="mx-auto grid max-w-240 gap-5">
         <header className="flex flex-wrap items-center justify-between gap-3 pt-5 pb-1">
           <div className="flex items-baseline gap-2.5">
             <b className="font-display text-[1.3rem]">LunchTime</b>
