@@ -6,8 +6,7 @@ import { ConfirmButton, PhoneLink, QuickAddRestaurant, RestaurantChecks, StatusP
 import OrderForm, { blankOrder, orderToDraft } from "./OrderForm";
 import OrderList from "./OrderList";
 import Summary from "./Summary";
-import { PaymentEditor } from "./Payment";
-import { PAYMENT_METHODS } from "../utils";
+import { MethodChips, PaymentEditor } from "./Payment";
 import { bannerInfo, between, btn, btnPrimary, cx, link, method, muted, panel, payline, row, sectionLabel, small } from "../cls";
 
 const subtabCls = (active: boolean) => cx(
@@ -50,7 +49,7 @@ export default function LunchDetail({ lunch, initialSub }: { lunch: Lunch; initi
             <span className={muted}>Aperto da {lunch.openedBy || "—"}</span>
             <div className={payline}>
               {lunch.payer ? <span>Paga <b>{nameLabel(lunch.payer)}</b></span> : <span className={muted}>Chi paga: da decidere</span>}
-              {PAYMENT_METHODS.filter((m) => lunch.paymentMethods?.includes(m.id)).map((m) => <span key={m.id} className={method}>{m.label}</span>)}
+              <MethodChips lunch={lunch} className={method} />
               {canWrite && !editPay && <button className={link} onClick={() => setEditPay(true)}>{lunch.payer || lunch.paymentMethods?.length ? "Modifica pagamento" : "Imposta pagamento"}</button>}
             </div>
           </div>

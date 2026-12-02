@@ -152,7 +152,7 @@ export function paymentLine(lunch: Pick<Lunch, "payer" | "paymentMethods">, labe
   return [lunch.payer ? `Paga ${label(lunch.payer)}` : "", m ? `rimborsi con ${m}` : ""].filter(Boolean).join(" · ");
 }
 
-export function peopleText(lunch: Lunch, people: Person[], label: NameLabel = plainName, canon: NameLabel = plainName): string {
+export function peopleText(lunch: Lunch, people: Person[], label: NameLabel = plainName, canon: NameLabel = plainName, links: { label: string; url: string }[] = []): string {
   const date = lunch.date;
   const lines = [`Quote pranzo · ${fmtDateLong(date)}`, ""];
   for (const p of people) {
@@ -162,6 +162,7 @@ export function peopleText(lunch: Lunch, people: Person[], label: NameLabel = pl
   lines.push("", `Totale: ${euro(people.reduce((t, p) => t + sum(p.orders), 0))}`);
   const pay = paymentLine(lunch, label);
   if (pay) lines.push(pay.charAt(0).toUpperCase() + pay.slice(1));
+  for (const l of links) lines.push(`${l.label}: ${l.url}`);
   return lines.join("\n");
 }
 
@@ -193,6 +194,30 @@ export function resolveColleague(text: string, list: Colleague[]): string {
   const k = personKey(t);
   const hit = list.find((c) => personKey(c.name) === k || (c.nickname && personKey(c.nickname) === k));
   return hit ? hit.name : t;
+}
+
+export type LinkMethod = "satispay" | "paypal";
+
+/** Link incollato dall'app (es. "paypal.me/mario") -> "https://paypal.me/mario"; "" se vuoto; null se non è un link web. */
+export function normalizePayUrl(text: string): string | null {
+  const t = text.trim();
+  if (!t) return "";
+  try {
+    const u = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`);
+    return u.hostname.includes(".") ? u.toString() : null;
+  } catch { return null; }
+}
+
+/** Link di pagamento di chi paga, solo per i metodi accettati nel pranzo. */
+export function payerLinks(lunch: Pick<Lunch, "payer" | "paymentMethods">, list: Colleague[]): { method: LinkMethod; label: string; url: string }[] {
+  if (!lunch.payer) return [];
+  const k = personKey(resolveColleague(lunch.payer, list));
+  const c = list.find((x) => personKey(x.name) === k);
+  if (!c) return [];
+  const out: { method: LinkMethod; label: string; url: string }[] = [];
+  if (c.satispayUrl && lunch.paymentMethods?.includes("satispay")) out.push({ method: "satispay", label: "Satispay", url: c.satispayUrl });
+  if (c.paypalUrl && lunch.paymentMethods?.includes("paypal")) out.push({ method: "paypal", label: "PayPal", url: c.paypalUrl });
+  return out;
 }
 
 /** true se questo collega è chi paga il pranzo (la sua quota non va rimborsata). */

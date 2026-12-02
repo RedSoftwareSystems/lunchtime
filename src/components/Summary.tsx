@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { useApp } from "../App";
 import type { Lunch, Order } from "../types";
-import { PAYMENT_METHODS, aggregate, euro, ls, peopleOf, pieces, restaurantText, sum } from "../utils";
+import { MethodChips } from "./Payment";
+import { aggregate, euro, ls, peopleOf, pieces, restaurantText, sum } from "../utils";
 import { CopyButton, PhoneLink } from "./ui";
 import Shares from "./Shares";
 import { badge, between, check, code, copyText, cx, empty, emptyTitle, muted, num, panel, payline, row, small, total, totalNum } from "../cls";
@@ -29,7 +30,7 @@ export default function Summary({ lunch, orders, rids }: { lunch: Lunch; orders:
         {(lunch.payer || !!lunch.paymentMethods?.length) && (
           <div className={cx(payline, "opacity-90")}>
             {lunch.payer && <span>Paga <b>{nameLabel(lunch.payer)}</b></span>}
-            {PAYMENT_METHODS.filter((m) => lunch.paymentMethods?.includes(m.id)).map((m) => <span key={m.id} className="inline-block rounded-full bg-accent-fg px-[9px] py-0.5 text-[0.78rem] font-semibold text-accent">{m.label}</span>)}
+            <MethodChips lunch={lunch} className="inline-block rounded-full bg-accent-fg px-[9px] py-0.5 text-[0.78rem] font-semibold text-accent" />
           </div>
         )}
       </div>

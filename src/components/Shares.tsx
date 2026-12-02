@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useApp } from "../App";
 import type { Lunch } from "../types";
-import { euro, isPaid, isPayerName, lineTotal, ls, peopleText, personKey, resolveColleague, sum, type Person } from "../utils";
+import { euro, isPaid, isPayerName, lineTotal, ls, payerLinks, peopleText, personKey, resolveColleague, sum, type Person } from "../utils";
 import { CopyButton } from "./ui";
 import { bannerInfo, between, btn, check, copyText, cx, muted, num, panel, pillDue, pillOpen, pillSent, row, small } from "../cls";
 
@@ -37,7 +37,7 @@ export default function Shares({ lunch, people, rids }: { lunch: Lunch; people: 
             <span className={cx(muted, small)}>{iAmPayer ? <>Riscossi {euro(collected)} su {euro(due)}: mancano {euro(due - collected)}</> : <>Incassati {euro(collected)} su {euro(due)} da rimborsare a {nameLabel(lunch.payer)}</>}</span>
           )}
         </div>
-        <CopyButton text={peopleText(lunch, people, nameLabel, canon)} label="Copia quote" preRef={preRef} />
+        <CopyButton text={peopleText(lunch, people, nameLabel, canon, payerLinks(lunch, colleaguesSorted))} label="Copia quote" preRef={preRef} />
       </div>
 
       {lunch.payer && canWrite && !iAmPayer && (
@@ -78,7 +78,7 @@ export default function Shares({ lunch, people, rids }: { lunch: Lunch; people: 
           );
         })}
       </div>
-      <pre ref={preRef} className={copyText} hidden>{peopleText(lunch, people, nameLabel, canon)}</pre>
+      <pre ref={preRef} className={copyText} hidden>{peopleText(lunch, people, nameLabel, canon, payerLinks(lunch, colleaguesSorted))}</pre>
     </div>
   );
 }
