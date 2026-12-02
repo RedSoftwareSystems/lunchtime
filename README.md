@@ -22,6 +22,14 @@ npm run typecheck  # solo controllo TypeScript
 
 In locale i dati restano nel `localStorage` del browser (banner "Modalità locale").
 
+## Lingue
+
+L'interfaccia è in italiano e inglese ([i18next](https://www.i18next.com/) + react-i18next). Alla prima apertura segue la lingua del browser (italiano se non è supportata);
+il selettore in alto la cambia e la scelta resta salvata nel browser (`lunchtime-lang`). Anche i testi da copiare (ordine per il ristorante, quote) seguono la lingua scelta.
+
+- I testi stanno in `src/i18n/locales/`: `it.ts` è il riferimento, le altre lingue hanno le stesse chiavi (`npm run typecheck` segnala chiavi mancanti o sbagliate).
+- Per aggiungere una lingua: copia `en.ts` (es. in `fr.ts`), traducilo e registralo in `src/i18n/index.ts` (`LANGUAGES` e `resources`).
+
 ## Pubblicazione
 
 `npm run build` produce `dist/` con `assets/app.js`, `assets/app.css` e `artifact.html`.
@@ -36,4 +44,5 @@ La versione condivisa è pubblicata come artifact claude.ai con il database cond
 - `src/App.tsx` – tab, stato globale, connessione ai dati
 - `src/styles.css` – Tailwind e colori del tema (chiaro/scuro) come variabili CSS: `bg-surface`, `text-muted`, `bg-accent`…
 - `src/cls.ts` – classi Tailwind condivise (pulsanti, campi, etichette, riquadri)
+- `src/i18n/` – lingue dell'interfaccia (configurazione i18next e testi in `locales/`)
 - `src/components/` – lista pranzi, dettaglio, form ordine, riepilogo, ristoranti, colleghi, storico, `Combobox` (tendina con ricerca)

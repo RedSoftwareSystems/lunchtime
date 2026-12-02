@@ -1,14 +1,16 @@
+import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme";
 import { cx } from "../cls";
 
 /** Interruttore chiaro/scuro. Di default segue la preferenza del browser. */
 export default function ThemeSwitch() {
+  const { t } = useTranslation();
   const { theme, toggle, followsSystem } = useTheme();
   const dark = theme === "dark";
-  const label = dark ? "Passa al tema chiaro" : "Passa al tema scuro";
+  const label = dark ? t("theme.toLight") : t("theme.toDark");
   return (
     <button type="button" className="rounded-full p-1 text-fg" role="switch" aria-checked={dark} aria-label={label}
-      title={label + (followsSystem ? " (ora segue il browser)" : "")} onClick={toggle}>
+      title={label + (followsSystem ? " " + t("theme.followsBrowser") : "")} onClick={toggle}>
       <span className="relative block h-[30px] w-[52px] rounded-full border border-line bg-surface-2" aria-hidden>
         <span className={cx("absolute top-0.5 left-0.5 grid size-6 place-items-center rounded-full bg-surface text-accent shadow-[0_1px_3px_rgb(0_0_0/0.2)] motion-safe:transition-transform", dark && "translate-x-[22px]")}>
           {dark ? (

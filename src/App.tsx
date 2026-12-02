@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "./i18n";
 import { COLLECTIONS, connectStore, type Connection } from "./store";
 import type { ById, Colleague, CollectionName, Lunch, Order, Restaurant, Settings, Store, StoreError } from "./types";
 import { byName, ls, makeNameLabel, resolveColleague, unpaidShares, type NameLabel } from "./utils";
@@ -8,8 +10,10 @@ import Restaurants from "./components/Restaurants";
 import History from "./components/History";
 import Colleagues from "./components/Colleagues";
 import ThemeSwitch from "./components/ThemeSwitch";
+import LanguageSwitch from "./components/LanguageSwitch";
 import { banner, cx, empty, emptyTitle } from "./cls";
 
+type Notice = "offline" | "revoked" | "interrupted";
 type Tab = "pranzi" | "ristoranti" | "colleghi" | "storico";
 export type LunchSub = "ordini" | "riepilogo";
 type Data = { restaurants: ById<Restaurant>; lunches: ById<Lunch>; orders: ById<Order>; colleagues: ById<Colleague>; settings: ById<Settings> };
@@ -42,13 +46,14 @@ export function useApp(): AppContext {
 }
 
 const TABS: Tab[] = ["pranzi", "ristoranti", "colleghi", "storico"];
-const TAB_LABEL: Record<Tab, string> = { pranzi: "Pranzi", ristoranti: "Ristoranti", colleghi: "Colleghi", storico: "Storico" };
 
 export default function App() {
+  const { t, i18n: { language } } = useTranslation();
   const [conn, setConn] = useState<Connection>({ store: null, mode: "loading", canWrite: true });
   const [data, setData] = useState<Data>({ restaurants: {}, lunches: {}, orders: {}, colleagues: {}, settings: {} });
   const [loaded, setLoaded] = useState<Partial<Record<CollectionName, boolean>>>({});
-  const [notice, setNotice] = useState("");
+  // Avviso sulla connessione ai dati: chiave del testo in app.* ("" = nessun avviso)
+  const [notice, setNotice] = useState<"" | Notice>("");
   const [toastMsg, setToastMsg] = useState("");
   const [tab, setTab] = useState<Tab>(() => { const t = ls.get("pranzo-tab", "pranzi") as Tab; return TABS.includes(t) ? t : "pranzi"; });
   const [lunchView, setLunchView] = useState<{ id: string; sub: LunchSub } | null>(null);
@@ -66,7 +71,7 @@ export default function App() {
     connectStore().then((c) => {
       if (cancelled) return;
       setConn(c);
-      timer = setTimeout(() => setNotice((n) => n || "Non riesco a raggiungere i dati condivisi. Controlla la connessione: la pagina si aggiorna da sola appena torna disponibile."), 10000);
+      timer = setTimeout(() => setNotice((n) => n || "offline"), 10000);
       const store = c.store!;
       const done = new Set<CollectionName>();
       unsubs = COLLECTIONS.map((coll) => store.listen(coll, (docs, meta) => {
@@ -74,11 +79,11 @@ export default function App() {
         if (!meta?.fromCache) {
           done.add(coll);
           setLoaded((l) => (l[coll] ? l : { ...l, [coll]: true }));
-          if (done.size === COLLECTIONS.length) { clearTimeout(timer); setNotice((n) => (n.startsWith("Non riesco") ? "" : n)); }
+          if (done.size === COLLECTIONS.length) { clearTimeout(timer); setNotice((n) => (n === "offline" ? "" : n)); }
         }
       }, (err: StoreError) => {
         clearTimeout(timer);
-        setNotice(err?.code === "revoked" ? "L'accesso ai dati di questa pagina non è più disponibile." : "Aggiornamento dei dati interrotto. Ricarica la pagina per riprovare.");
+        setNotice(err?.code === "revoked" ? "revoked" : "interrupted");
       }));
     });
     return () => { cancelled = true; clearTimeout(timer); unsubs.forEach((u) => u && u()); };
@@ -90,10 +95,10 @@ export default function App() {
     catch (e) {
       const code = (e as StoreError | undefined)?.code;
       if ((code === "invalid_argument" && conn.mode === "shared") || code === "revoked") {
-        setConn((c) => ({ ...c, canWrite: false })); toast("Non hai il permesso di modificare questa pagina.");
-      } else if (code === "quota_exceeded") toast("Spazio dati esaurito: elimina qualche pranzo vecchio dallo storico.");
-      else if (code === "resource_exhausted") toast("Troppe modifiche in poco tempo: riprova tra qualche secondo.");
-      else toast("Salvataggio non riuscito. Riprova.");
+        setConn((c) => ({ ...c, canWrite: false })); toast(i18n.t("app.noPermission"));
+      } else if (code === "quota_exceeded") toast(i18n.t("app.quotaExceeded"));
+      else if (code === "resource_exhausted") toast(i18n.t("app.rateLimited"));
+      else toast(i18n.t("app.saveFailed"));
       return false;
     }
   }, [conn, toast]);
@@ -111,7 +116,7 @@ export default function App() {
       nameLabel: (n: string) => labelBase(canon(n)),
       canon,
       emailDomain: data.settings.general?.emailDomain || "",
-      restName: (id: string) => data.restaurants[id]?.name || "Ristorante eliminato",
+      restName: (id: string) => data.restaurants[id]?.name || i18n.t("app.deletedRestaurant"),
       lunchOrders: (lid: string) => orders.filter((o) => o.lunchId === lid).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)),
       allOrders: orders,
       canWrite: conn.canWrite,
@@ -119,7 +124,8 @@ export default function App() {
       openLunch: (id: string, sub: LunchSub = "ordini") => { setTab("pranzi"); setLunchView({ id, sub }); window.scrollTo(0, 0); },
       closeLunch: (toTab: Tab = "pranzi") => { setTab(toTab); setLunchView(null); window.scrollTo(0, 0); },
     };
-  }, [data, conn, write, toast]);
+    // language: restName e le etichette tradotte si ricalcolano al cambio di lingua
+  }, [data, conn, write, toast, language]);
 
   const goTab = (t: Tab) => { setTab(t); setLunchView(null); ls.set("pranzo-tab", t); window.scrollTo(0, 0); };
   const openCount = Object.values(data.lunches).filter((l) => l.status !== "inviato").length;
@@ -140,32 +146,33 @@ export default function App() {
         <header className="flex flex-wrap items-center justify-between gap-3 pt-5 pb-1">
           <div className="flex items-baseline gap-2.5">
             <b className="font-display text-[1.3rem]">LunchTime</b>
-            <span className="text-[0.85rem] text-muted">prenotazioni pranzo condivise</span>
+            <span className="text-[0.85rem] text-muted">{t("app.subtitle")}</span>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <nav className="flex gap-1 rounded-full bg-surface-2 p-1" aria-label="Sezioni">
-              {TABS.map((t) => (
-                <button key={t} className={tabCls(tab === t)} aria-current={tab === t ? "page" : undefined} onClick={() => goTab(t)}>
-                  {TAB_LABEL[t]}
-                  {t === "pranzi" && openCount > 0 && <span className={cx(countCls, "bg-accent text-accent-fg")}>{openCount}</span>}
-                  {t === "storico" && unpaidSent > 0 && <span className={cx(countCls, "bg-warn text-surface")} title="Pranzi con quote ancora aperte">{unpaidSent}</span>}
+            <nav className="flex gap-1 rounded-full bg-surface-2 p-1" aria-label={t("app.sections")}>
+              {TABS.map((tb) => (
+                <button key={tb} className={tabCls(tab === tb)} aria-current={tab === tb ? "page" : undefined} onClick={() => goTab(tb)}>
+                  {t(`app.tabs.${tb}`)}
+                  {tb === "pranzi" && openCount > 0 && <span className={cx(countCls, "bg-accent text-accent-fg")}>{openCount}</span>}
+                  {tb === "storico" && unpaidSent > 0 && <span className={cx(countCls, "bg-warn text-surface")} title={t("app.unpaidTitle")}>{unpaidSent}</span>}
                 </button>
               ))}
             </nav>
+            <LanguageSwitch />
             <ThemeSwitch />
           </div>
         </header>
 
         {conn.mode === "local" && (
-          <div className={banner}>Modalità locale: i dati restano solo in questo browser. Apri la pagina dal link condiviso su claude.ai per vedere gli ordini dei colleghi.</div>
+          <div className={banner}>{t("app.localMode")}</div>
         )}
         {conn.mode === "shared" && !conn.canWrite && (
-          <div className={banner}>Puoi consultare i pranzi ma non modificarli. Chiedi a chi ha condiviso la pagina l'accesso come Contributor.</div>
+          <div className={banner}>{t("app.readOnly")}</div>
         )}
-        {notice && <div className={banner}>{notice}</div>}
+        {notice && <div className={banner}>{t(`app.${notice}`)}</div>}
 
         {!ready ? (
-          <div className={empty}><b className={emptyTitle}>Carico i pranzi…</b><p>Un attimo, sto leggendo ordini e ristoranti condivisi.</p></div>
+          <div className={empty}><b className={emptyTitle}>{t("app.loadingTitle")}</b><p>{t("app.loadingText")}</p></div>
         ) : tab === "pranzi" ? (
           lunch ? <LunchDetail key={lunch.id} lunch={lunch} initialSub={lunchView.sub} /> : <LunchList />
         ) : tab === "ristoranti" ? <Restaurants /> : tab === "colleghi" ? <Colleagues /> : <History />}

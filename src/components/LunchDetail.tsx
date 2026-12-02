@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { useApp, type LunchSub } from "../App";
 import type { Lunch, Order } from "../types";
 import { cap, fmtDateLong, lunchRestIds } from "../utils";
@@ -15,6 +16,7 @@ const subtabCls = (active: boolean) => cx(
 );
 
 export default function LunchDetail({ lunch, initialSub }: { lunch: Lunch; initialSub?: LunchSub }) {
+  const { t } = useTranslation();
   const { lunchOrders, restName, restaurants, canWrite, write, closeLunch, nameLabel } = useApp();
   const [sub, setSub] = useState<LunchSub>(initialSub || "ordini");
   const [editRests, setEditRests] = useState(false);
@@ -35,56 +37,56 @@ export default function LunchDetail({ lunch, initialSub }: { lunch: Lunch; initi
   const removeLunch = () => write(async (s) => {
     for (const o of orders) await s.del("orders", o.id);
     await s.del("lunches", lunch.id);
-  }, "Pranzo eliminato").then((ok) => ok && closeLunch("pranzi"));
+  }, t("lunch.deleted")).then((ok) => ok && closeLunch("pranzi"));
 
   return (
     <>
       <div className="grid gap-2.5">
         <button className={cx(link, "justify-self-start")} onClick={() => closeLunch(sent ? "storico" : "pranzi")}>
-          {sent ? "← Storico" : "← Tutti i pranzi"}
+          {sent ? t("lunch.backHistory") : t("lunch.backAll")}
         </button>
         <div className={cx(row, between)}>
           <div className="grid gap-1.5">
             <div className={row}><h1>{cap(fmtDateLong(lunch.date))}</h1><StatusPill sent={sent} /><UnpaidBadge lunch={lunch} /></div>
-            <span className={muted}>Aperto da {lunch.openedBy || "—"}</span>
+            <span className={muted}>{t("lunch.openedBy", { name: lunch.openedBy || "—" })}</span>
             <div className={payline}>
-              {lunch.payer ? <span>Paga <b>{nameLabel(lunch.payer)}</b></span> : <span className={muted}>Chi paga: da decidere</span>}
+              {lunch.payer ? <span><Trans i18nKey="common.pays" values={{ name: nameLabel(lunch.payer) }} components={{ b: <b /> }} /></span> : <span className={muted}>{t("lunch.payerTbd")}</span>}
               <MethodChips lunch={lunch} className={method} />
-              {canWrite && !editPay && <button className={link} onClick={() => setEditPay(true)}>{lunch.payer || lunch.paymentMethods?.length ? "Modifica pagamento" : "Imposta pagamento"}</button>}
+              {canWrite && !editPay && <button className={link} onClick={() => setEditPay(true)}>{lunch.payer || lunch.paymentMethods?.length ? t("lunch.editPayment") : t("lunch.setPayment")}</button>}
             </div>
           </div>
           {canWrite && (
             <div className={row}>
-              {!sent && <button className={btn} onClick={() => setEditRests((v) => !v)}>{editRests ? "Fatto" : "Aggiungi ristorante"}</button>}
+              {!sent && <button className={btn} onClick={() => setEditRests((v) => !v)}>{editRests ? t("common.done") : t("lunch.addRestaurant")}</button>}
               <button className={sent ? btn : btnPrimary}
-                onClick={() => write((s) => s.update("lunches", lunch.id, { status: sent ? "aperto" : "inviato" }), sent ? "Pranzo riaperto" : "Segnato come inviato")}>
-                {sent ? "Riapri" : "Segna come inviato"}
+                onClick={() => write((s) => s.update("lunches", lunch.id, { status: sent ? "aperto" : "inviato" }), sent ? t("lunch.reopened") : t("lunch.markedSent"))}>
+                {sent ? t("lunch.reopen") : t("lunch.markSent")}
               </button>
-              <ConfirmButton label="Elimina" armedLabel="Conferma eliminazione" onConfirm={removeLunch} />
+              <ConfirmButton label={t("common.delete")} armedLabel={t("lunch.confirmDelete")} onConfirm={removeLunch} />
             </div>
           )}
         </div>
         {editPay && <PaymentEditor lunch={lunch} onClose={() => setEditPay(false)} />}
         {editRests && !sent ? (
           <div className={panel}>
-            <h3>Ristoranti del pranzo</h3>
-            <span className={cx(muted, small)}>Spunta per aggiungere o togliere. Quelli con ordini non si possono togliere.</span>
+            <h3>{t("lunch.restaurantsTitle")}</h3>
+            <span className={cx(muted, small)}>{t("lunch.restaurantsHint")}</span>
             <RestaurantChecks selected={lunch.restaurantIds || []} onToggle={toggleRest} locked={usedRids} />
-            <span className={sectionLabel}>Non è in elenco? Crealo e aggiungilo al pranzo</span>
-            <QuickAddRestaurant onAdded={(id, name) => write((s) => s.update("lunches", lunch.id, { restaurantIds: [...(lunch.restaurantIds || []), id] }), `${name} aggiunto al pranzo`)} />
-            <div className={row}><button type="button" className={btnPrimary} onClick={() => setEditRests(false)}>Fatto</button></div>
+            <span className={sectionLabel}>{t("lunch.notListed")}</span>
+            <QuickAddRestaurant onAdded={(id, name) => write((s) => s.update("lunches", lunch.id, { restaurantIds: [...(lunch.restaurantIds || []), id] }), t("lunch.addedToLunch", { name }))} />
+            <div className={row}><button type="button" className={btnPrimary} onClick={() => setEditRests(false)}>{t("common.done")}</button></div>
           </div>
         ) : (
           <div className="grid gap-1.5 rounded-[10px] border border-line bg-surface px-3.5 py-2.5">
             <div className={cx(row, between)}>
-              <span className={sectionLabel}>Da chiamare per ordinare</span>
-              {canWrite && !sent && <button className={link} onClick={() => setEditRests(true)}>+ Aggiungi ristorante</button>}
+              <span className={sectionLabel}>{t("lunch.toCall")}</span>
+              {canWrite && !sent && <button className={link} onClick={() => setEditRests(true)}>{t("lunch.addRestaurantLink")}</button>}
             </div>
             {rids.map((id) => (
               <div key={id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <b>{restName(id)}</b>
                 {restaurants[id]?.phone ? <PhoneLink phone={restaurants[id].phone} />
-                  : <span className={cx(muted, small)}>Nessun numero: aggiungilo in Ristoranti</span>}
+                  : <span className={cx(muted, small)}>{t("lunch.noPhone")}</span>}
                 {restaurants[id]?.notes && <span className={cx(muted, small)}>{restaurants[id].notes}</span>}
               </div>
             ))}
@@ -93,13 +95,13 @@ export default function LunchDetail({ lunch, initialSub }: { lunch: Lunch; initi
       </div>
 
       <div className="flex gap-[18px] border-b border-line" role="tablist">
-        <button className={subtabCls(sub === "ordini")} aria-current={sub === "ordini" ? "page" : undefined} onClick={() => setSub("ordini")}>Ordini ({orders.length})</button>
-        <button className={subtabCls(sub === "riepilogo")} aria-current={sub === "riepilogo" ? "page" : undefined} onClick={() => setSub("riepilogo")}>Riepilogo e totali</button>
+        <button className={subtabCls(sub === "ordini")} aria-current={sub === "ordini" ? "page" : undefined} onClick={() => setSub("ordini")}>{t("lunch.ordersTab", { count: orders.length })}</button>
+        <button className={subtabCls(sub === "riepilogo")} aria-current={sub === "riepilogo" ? "page" : undefined} onClick={() => setSub("riepilogo")}>{t("lunch.summaryTab")}</button>
       </div>
 
       {sub === "ordini" ? (
         <>
-          {sent ? <div className={bannerInfo}>Questo pranzo è segnato come inviato: per aggiungere o cambiare ordini, riaprilo.</div>
+          {sent ? <div className={bannerInfo}>{t("lunch.sentBanner")}</div>
             : canWrite && <OrderForm lunch={lunch} rids={rids} draft={draft} setDraft={setDraft} />}
           <OrderList orders={orders} multi={rids.length > 1} editable={canWrite && !sent} editingId={draft.editingId}
             onEdit={(o: Order) => { setDraft(orderToDraft(o)); window.scrollTo({ top: 0, behavior: "smooth" }); }} />

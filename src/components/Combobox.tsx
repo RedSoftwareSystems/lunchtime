@@ -1,4 +1,5 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import { useTranslation } from "react-i18next";
 import { comboWrap, cx, listbox, muted } from "../cls";
 
 export interface ComboOption {
@@ -27,6 +28,7 @@ interface Props {
 
 /** Campo di testo con tendina: si può scrivere liberamente o scegliere un'opzione. */
 export default function Combobox({ value, onChange, options, placeholder, inputClassName, emptyText, inputRef, valueClassName, ...rest }: Props) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [active, setActive] = useState(-1);
@@ -73,13 +75,13 @@ export default function Combobox({ value, onChange, options, placeholder, inputC
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
       />
-      <button type="button" className="absolute top-0.5 right-0.5 bottom-0.5 w-8 rounded-md text-[0.8rem] text-muted hover:bg-surface-2 hover:text-fg" tabIndex={-1} aria-label="Mostra elenco"
+      <button type="button" className="absolute top-0.5 right-0.5 bottom-0.5 w-8 rounded-md text-[0.8rem] text-muted hover:bg-surface-2 hover:text-fg" tabIndex={-1} aria-label={t("ui.showList")}
         onMouseDown={(e) => e.preventDefault()}
         onClick={(e) => { (e.currentTarget.previousElementSibling as HTMLInputElement | null)?.focus(); setShowAll(true); setOpen((o) => !o); }}>▼</button>
       {open && (
         <ul id={listId} role="listbox" ref={listRef} className={listbox}>
           {filtered.length === 0 ? (
-            <li className="px-[9px] py-[7px] text-[0.9rem] text-muted">{emptyText || "Nessuna corrispondenza"}</li>
+            <li className="px-[9px] py-[7px] text-[0.9rem] text-muted">{emptyText || t("ui.noMatch")}</li>
           ) : filtered.map((o, i) => (
             <li key={o.value + "|" + (o.label || "")} role="option" aria-selected={i === active}
               className="flex cursor-pointer items-baseline justify-between gap-2.5 rounded-md px-[9px] py-[7px] text-[0.9rem] text-fg aria-selected:bg-accent-soft"

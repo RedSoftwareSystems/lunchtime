@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useApp } from "../App";
 import type { Lunch } from "../types";
 import { euro, isPaid, isPayerName, lineTotal, ls, payerLinks, peopleText, personKey, resolveColleague, sum, type Person } from "../utils";
@@ -11,6 +12,7 @@ import { bannerInfo, between, btn, check, copyText, cx, muted, num, panel, pillD
  * (quello usato per ordinare, o impostato con "Sono io"). È un aiuto, non una protezione.
  */
 export default function Shares({ lunch, people, rids }: { lunch: Lunch; people: Person[]; rids: string[] }) {
+  const { t } = useTranslation();
   const { restName, nameLabel, colleaguesSorted, canWrite, write, canon } = useApp();
   const preRef = useRef<HTMLPreElement>(null);
   const [me, setMe] = useState(() => ls.get("pranzo-nome", ""));
@@ -23,7 +25,7 @@ export default function Shares({ lunch, people, rids }: { lunch: Lunch; people: 
 
   const setPaid = (p: Person, value: boolean) => {
     const paid = { ...(lunch.paid || {}), [personKey(p.name)]: value };
-    write((s) => s.update("lunches", lunch.id, { paid }), value ? `${nameLabel(p.name)}: pagato` : `${nameLabel(p.name)}: da pagare`);
+    write((s) => s.update("lunches", lunch.id, { paid }), t(value ? "shares.markedPaid" : "shares.markedUnpaid", { name: nameLabel(p.name) }));
   };
 
   const iAmIt = () => { if (!lunch.payer) return; ls.set("pranzo-nome", lunch.payer); setMe(lunch.payer); };
@@ -32,21 +34,21 @@ export default function Shares({ lunch, people, rids }: { lunch: Lunch; people: 
     <div className={panel}>
       <div className={cx(row, between)}>
         <div className="grid gap-0.5">
-          <h2>Quota per collega</h2>
+          <h2>{t("shares.title")}</h2>
           {lunch.payer && debtors.length > 0 && (
-            <span className={cx(muted, small)}>{iAmPayer ? <>Riscossi {euro(collected)} su {euro(due)}: mancano {euro(due - collected)}</> : <>Incassati {euro(collected)} su {euro(due)} da rimborsare a {nameLabel(lunch.payer)}</>}</span>
+            <span className={cx(muted, small)}>{iAmPayer ? t("shares.collectedPayer", { collected: euro(collected), due: euro(due), missing: euro(due - collected) }) : t("shares.collectedOther", { collected: euro(collected), due: euro(due), name: nameLabel(lunch.payer) })}</span>
           )}
         </div>
-        <CopyButton text={peopleText(lunch, people, nameLabel, canon, payerLinks(lunch, colleaguesSorted))} label="Copia quote" preRef={preRef} />
+        <CopyButton text={peopleText(lunch, people, nameLabel, canon, payerLinks(lunch, colleaguesSorted))} label={t("shares.copy")} preRef={preRef} />
       </div>
 
       {lunch.payer && canWrite && !iAmPayer && (
         <div className={cx(bannerInfo, row, between)}>
-          <span>Solo {nameLabel(lunch.payer)}, che paga il pranzo, può segnare le quote come pagate.</span>
-          <button type="button" className={btn} onClick={iAmIt}>Sono io</button>
+          <span>{t("shares.onlyPayer", { name: nameLabel(lunch.payer) })}</span>
+          <button type="button" className={btn} onClick={iAmIt}>{t("shares.iAmIt")}</button>
         </div>
       )}
-      {!lunch.payer && <p className={cx(muted, small)}>Imposta chi paga per poter segnare le quote pagate.</p>}
+      {!lunch.payer && <p className={cx(muted, small)}>{t("shares.setPayerFirst")}</p>}
 
       <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2.5">
         {people.map((p) => {
@@ -65,13 +67,13 @@ export default function Shares({ lunch, people, rids }: { lunch: Lunch; people: 
               </ul>
               {lunch.payer && (
                 <div className="mt-0.5 flex justify-end border-t border-dashed border-line pt-1">
-                  {payer ? <span className={pillSent}>Incassa</span>
+                  {payer ? <span className={pillSent}>{t("shares.collects")}</span>
                     : canMark ? (
                       <label className={check(paid, { compact: true })}>
                         <input type="checkbox" checked={paid} onChange={(e) => setPaid(p, e.target.checked)} />
-                        Pagato
+                        {t("shares.paid")}
                       </label>
-                    ) : <span className={paid ? pillOpen : pillDue}>{paid ? "Pagato" : iAmPayer ? "Da riscuotere" : "Da pagare"}</span>}
+                    ) : <span className={paid ? pillOpen : pillDue}>{paid ? t("shares.paid") : iAmPayer ? t("shares.toCollect") : t("shares.toPay")}</span>}
                 </div>
               )}
             </div>
