@@ -2,8 +2,8 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "rea
 import { useTranslation } from "react-i18next";
 import { useAppSelector, useColleaguesSorted, useWrite } from "../state/hooks";
 import { selectNameLabel } from "../state/selectors";
-import type { Lunch, PaymentMethod } from "../types";
-import { PAYMENT_METHODS, colleagueOptions, methodsText, payerLinks, resolveColleague } from "../utils";
+import type { Lunch, PaymentMethod, RestaurantPayment } from "../types";
+import { PAYMENT_METHODS, colleagueOptions, methodsText, payerLinks, paymentFor, resolveColleague } from "../utils";
 import Combobox from "./Combobox";
 import { btnGhost, btnPrimary, comboWrap, cx, fieldLabel, grid2, listbox, muted, panel, row } from "../cls";
 
@@ -75,12 +75,12 @@ export function PaymentFields({ value, onChange }: { value: PaymentDraft; onChan
 }
 
 /** Etichette dei metodi accettati: diventano link se chi paga ha salvato il link QR di Satispay/PayPal. */
-export function MethodChips({ lunch, className }: { lunch: Lunch; className: string }) {
+export function MethodChips({ pay, className }: { pay: RestaurantPayment; className: string }) {
   const { t } = useTranslation();
   const colleaguesSorted = useColleaguesSorted();
-  const links = payerLinks(lunch, colleaguesSorted);
+  const links = payerLinks(pay, colleaguesSorted);
   return <>
-    {PAYMENT_METHODS.filter((m) => lunch.paymentMethods?.includes(m.id)).map((m) => {
+    {PAYMENT_METHODS.filter((m) => pay.paymentMethods?.includes(m.id)).map((m) => {
       const l = links.find((x) => x.method === m.id);
       return l
         ? <a key={m.id} className={cx(className, "hover:underline")} href={l.url} target="_blank" rel="noopener noreferrer" title={t("payment.payWith", { method: m.label })}>{m.label} ↗</a>
@@ -89,20 +89,23 @@ export function MethodChips({ lunch, className }: { lunch: Lunch; className: str
   </>;
 }
 
-/** Modifica del pagamento dal dettaglio di un pranzo già aperto. */
-export function PaymentEditor({ lunch, onClose }: { lunch: Lunch; onClose: () => void }) {
+/** Modifica del pagamento di un ristorante dal dettaglio del pranzo. */
+export function PaymentEditor({ lunch, rid, title, onClose }: { lunch: Lunch; rid: string; title: string; onClose: () => void }) {
   const { t } = useTranslation();
   const write = useWrite();
   const colleaguesSorted = useColleaguesSorted();
-  const [draft, setDraft] = useState<PaymentDraft>({ payer: lunch.payer || "", methods: lunch.paymentMethods || [] });
+  const cur = paymentFor(lunch, rid);
+  const [draft, setDraft] = useState<PaymentDraft>({ payer: cur.payer || "", methods: cur.paymentMethods || [] });
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    const ok = await write((s) => s.update("lunches", lunch.id, { payer: resolveColleague(draft.payer, colleaguesSorted), paymentMethods: draft.methods }), t("payment.updated"));
+    // I flag "pagato" restano: si cambia solo chi paga e i metodi.
+    const next: RestaurantPayment = { ...cur, payer: resolveColleague(draft.payer, colleaguesSorted), paymentMethods: draft.methods };
+    const ok = await write((s) => s.update("lunches", lunch.id, { payments: { ...(lunch.payments || {}), [rid]: next } }), t("payment.updated"));
     if (ok) onClose();
   };
   return (
     <form className={panel} onSubmit={save} autoComplete="off">
-      <h3>{t("payment.title")}</h3>
+      <h3>{t("payment.titleFor", { name: title })}</h3>
       <PaymentFields value={draft} onChange={setDraft} />
       <div className={row}>
         <button className={btnPrimary} type="submit">{t("common.save")}</button>

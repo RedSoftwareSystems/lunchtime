@@ -1,5 +1,5 @@
 // Helper puri: soldi (in centesimi), date, raggruppamenti, testi da copiare.
-import type { Colleague, Lunch, Order, PaymentMethod, Restaurant } from "./types";
+import type { Colleague, Lunch, Order, PaymentMethod, Restaurant, RestaurantPayment } from "./types";
 import i18n, { locale } from "./i18n";
 
 export const ls = {
@@ -157,22 +157,23 @@ export function methodsText(methods: PaymentMethod[] | undefined): string {
   return new Intl.ListFormat(locale(), { type: "disjunction" }).format(ls);
 }
 /** "Paga Maria Rossi · rimborsi con Satispay o Contanti", "" se non impostato */
-export function paymentLine(lunch: Pick<Lunch, "payer" | "paymentMethods">, label: NameLabel = plainName): string {
-  const m = methodsText(lunch.paymentMethods);
-  if (!lunch.payer && !m) return "";
-  return [lunch.payer ? i18n.t("copy.pays", { name: label(lunch.payer) }) : "", m ? i18n.t("copy.refundWith", { methods: m }) : ""].filter(Boolean).join(" · ");
+export function paymentLine(pay: RestaurantPayment, label: NameLabel = plainName): string {
+  const m = methodsText(pay.paymentMethods);
+  if (!pay.payer && !m) return "";
+  return [pay.payer ? i18n.t("copy.pays", { name: label(pay.payer) }) : "", m ? i18n.t("copy.refundWith", { methods: m }) : ""].filter(Boolean).join(" · ");
 }
 
-export function peopleText(lunch: Lunch, people: Person[], label: NameLabel = plainName, canon: NameLabel = plainName, links: { label: string; url: string }[] = []): string {
-  const date = lunch.date;
-  const lines = [i18n.t("copy.sharesTitle", { date: fmtDateLong(date) }), ""];
-  for (const p of people) {
-    const st = isPayerName(lunch, p.name, canon) ? " " + i18n.t("copy.collects") : isPaid(lunch, p.name, canon) ? " " + i18n.t("copy.paid") : "";
-    lines.push(`${label(p.name)}: ${euro(sum(p.orders))}${st}`);
+/** Testo delle quote di un ristorante del pranzo, da incollare in chat. */
+export function sharesText(p: { lunch: Lunch; restaurant: string; pay: RestaurantPayment; people: Person[]; label?: NameLabel; canon?: NameLabel; links?: { label: string; url: string }[] }): string {
+  const { lunch, restaurant, pay, people, label = plainName, canon = plainName, links = [] } = p;
+  const lines = [i18n.t("copy.sharesTitle", { date: fmtDateLong(lunch.date) }), restaurant, ""];
+  for (const x of people) {
+    const st = isPayerName(pay, x.name, canon) ? " " + i18n.t("copy.collects") : isPaid(pay, x.name, canon) ? " " + i18n.t("copy.paid") : "";
+    lines.push(`${label(x.name)}: ${euro(sum(x.orders))}${st}`);
   }
-  lines.push("", i18n.t("copy.total", { amount: euro(people.reduce((t, p) => t + sum(p.orders), 0)) }));
-  const pay = paymentLine(lunch, label);
-  if (pay) lines.push(pay.charAt(0).toUpperCase() + pay.slice(1));
+  lines.push("", i18n.t("copy.total", { amount: euro(people.reduce((t, x) => t + sum(x.orders), 0)) }));
+  const line = paymentLine(pay, label);
+  if (line) lines.push(line.charAt(0).toUpperCase() + line.slice(1));
   for (const l of links) lines.push(`${l.label}: ${l.url}`);
   return lines.join("\n");
 }
@@ -219,27 +220,47 @@ export function normalizePayUrl(text: string): string | null {
   } catch { return null; }
 }
 
-/** Link di pagamento di chi paga, solo per i metodi accettati nel pranzo. */
-export function payerLinks(lunch: Pick<Lunch, "payer" | "paymentMethods">, list: Colleague[]): { method: LinkMethod; label: string; url: string }[] {
-  if (!lunch.payer) return [];
-  const k = personKey(resolveColleague(lunch.payer, list));
+/** Link di pagamento di chi paga, solo per i metodi accettati per quel ristorante. */
+export function payerLinks(pay: RestaurantPayment, list: Colleague[]): { method: LinkMethod; label: string; url: string }[] {
+  if (!pay.payer) return [];
+  const k = personKey(resolveColleague(pay.payer, list));
   const c = list.find((x) => personKey(x.name) === k);
   if (!c) return [];
   const out: { method: LinkMethod; label: string; url: string }[] = [];
-  if (c.satispayUrl && lunch.paymentMethods?.includes("satispay")) out.push({ method: "satispay", label: "Satispay", url: c.satispayUrl });
-  if (c.paypalUrl && lunch.paymentMethods?.includes("paypal")) out.push({ method: "paypal", label: "PayPal", url: c.paypalUrl });
+  if (c.satispayUrl && pay.paymentMethods?.includes("satispay")) out.push({ method: "satispay", label: "Satispay", url: c.satispayUrl });
+  if (c.paypalUrl && pay.paymentMethods?.includes("paypal")) out.push({ method: "paypal", label: "PayPal", url: c.paypalUrl });
   return out;
 }
 
-/** true se questo collega è chi paga il pranzo (la sua quota non va rimborsata). */
-export const isPayerName = (lunch: Pick<Lunch, "payer">, name: string, canon: NameLabel = plainName) =>
-  !!lunch.payer && personKey(canon(lunch.payer)) === personKey(canon(name));
-/** true se chi paga ha segnato la quota di questo collega come pagata. */
-export const isPaid = (lunch: Pick<Lunch, "paid">, name: string, canon: NameLabel = plainName) =>
-  !!(lunch.paid?.[personKey(canon(name))] ?? lunch.paid?.[personKey(name)]);
+/**
+ * Pagamento di un ristorante del pranzo. I pranzi vecchi hanno un pagamento unico sul pranzo:
+ * vale per ogni ristorante che non ha una voce propria in payments.
+ */
+export function paymentFor(lunch: Lunch, rid: string): RestaurantPayment {
+  return lunch.payments?.[rid] ?? { payer: lunch.payer, paymentMethods: lunch.paymentMethods, paid: lunch.paid };
+}
 
-/** Quote non ancora segnate come pagate (solo se chi paga è impostato; chi paga è escluso). */
-export function unpaidShares(lunch: Lunch, orders: Order[], canon: NameLabel = plainName): Person[] {
-  if (!lunch.payer) return [];
-  return peopleOf(orders, canon).filter((p) => !isPayerName(lunch, p.name, canon) && !isPaid(lunch, p.name, canon) && sum(p.orders) > 0);
+/** true se questo collega è chi paga il ristorante (la sua quota non va rimborsata). */
+export const isPayerName = (pay: RestaurantPayment, name: string, canon: NameLabel = plainName) =>
+  !!pay.payer && personKey(canon(pay.payer)) === personKey(canon(name));
+/** true se chi paga ha segnato la quota di questo collega come pagata. */
+export const isPaid = (pay: RestaurantPayment, name: string, canon: NameLabel = plainName) =>
+  !!(pay.paid?.[personKey(canon(name))] ?? pay.paid?.[personKey(name)]);
+
+export interface Debt {
+  rid: string;
+  payer: string;
+  person: Person;
+}
+/** Quote non ancora segnate come pagate, una per collega e ristorante (solo dove chi paga è impostato; chi paga è escluso). */
+export function unpaidShares(lunch: Lunch, orders: Order[], canon: NameLabel = plainName): Debt[] {
+  const out: Debt[] = [];
+  for (const rid of lunchRestIds(lunch, orders)) {
+    const pay = paymentFor(lunch, rid);
+    if (!pay.payer) continue;
+    for (const person of peopleOf(orders.filter((o) => o.restaurantId === rid), canon)) {
+      if (!isPayerName(pay, person.name, canon) && !isPaid(pay, person.name, canon) && sum(person.orders) > 0) out.push({ rid, payer: pay.payer, person });
+    }
+  }
+  return out;
 }

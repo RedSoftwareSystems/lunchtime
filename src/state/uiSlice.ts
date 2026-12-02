@@ -9,8 +9,8 @@ export const TAB_KEY = "pranzo-tab";
 export interface UiState {
   toast: string;
   tab: Tab;
-  /** pranzo aperto nella scheda Pranzi, con la sotto-vista */
-  lunchView: { id: string; sub: LunchSub } | null;
+  /** pranzo aperto nella scheda Pranzi, con la sotto-vista e il ristorante (tab) da mostrare */
+  lunchView: { id: string; sub: LunchSub; rid?: string } | null;
 }
 
 function initialTab(): Tab {
@@ -26,9 +26,9 @@ const uiSlice = createSlice({
     toastHidden(state) { state.toast = ""; },
     /** scelta di una scheda dal menu (viene ricordata nel browser) */
     tabSelected(state, { payload }: PayloadAction<Tab>) { state.tab = payload; state.lunchView = null; },
-    lunchOpened(state, { payload }: PayloadAction<{ id: string; sub?: LunchSub }>) {
+    lunchOpened(state, { payload }: PayloadAction<{ id: string; sub?: LunchSub; rid?: string }>) {
       state.tab = "pranzi";
-      state.lunchView = { id: payload.id, sub: payload.sub ?? "ordini" };
+      state.lunchView = { id: payload.id, sub: payload.sub ?? "ordini", rid: payload.rid };
     },
     lunchClosed(state, { payload }: PayloadAction<Tab | undefined>) { state.tab = payload ?? "pranzi"; state.lunchView = null; },
   },

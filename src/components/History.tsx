@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useAppSelector, useNavigation } from "../state/hooks";
 import { selectLunches } from "../state/selectors";
-import { LunchCard } from "./ui";
+import { LunchCard } from "./LunchCard";
 import { empty, emptyTitle } from "../cls";
 
 export default function History() {

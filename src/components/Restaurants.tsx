@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useCanWrite, useRestaurantsSorted, useToast, useWrite } from "../state/hooks";
 import type { MenuItem, Restaurant } from "../types";
 import { byCode, codeKey, parsePaste, parsePrice, priceInput } from "../utils";
-import { ConfirmButton } from "./ui";
+import { ConfirmButton } from "./ConfirmButton";
 import { between, btn, btnGhost, btnPrimary, cx, empty, emptyTitle, err, fieldLabel, grid2, listRow, listTitle, mono, muted, panel, panelFlush, row, small, stack, tableHead } from "../cls";
 
 const mrow = "grid grid-cols-[90px_minmax(0,1fr)_100px_auto] items-center gap-2 max-[520px]:grid-cols-[70px_minmax(0,1fr)_80px_auto]";
