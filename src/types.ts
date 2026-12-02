@@ -57,6 +57,10 @@ export interface Colleague {
   nickname?: string;
   /** mail aziendale */
   email: string;
+  /** facoltativo: link personale Satispay (quello del QR code "Ricevi"), es. https://web.satispay.com/... */
+  satispayUrl?: string;
+  /** facoltativo: link PayPal.me, es. https://paypal.me/mariorossi */
+  paypalUrl?: string;
 }
 
 /** Documento unico settings/general */

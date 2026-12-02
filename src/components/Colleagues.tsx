@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { useApp } from "../App";
 import type { Colleague } from "../types";
-import { emailError, normalizeDomain, personKey } from "../utils";
+import { emailError, normalizeDomain, normalizePayUrl, personKey } from "../utils";
 import { ConfirmButton } from "./ui";
-import { between, btn, btnGhost, btnPrimary, cx, empty, emptyTitle, err, fieldLabel, grid2, listRow, mono, muted, panel, panelFlush, row, small, stack } from "../cls";
+import { between, btn, btnGhost, btnPrimary, cx, empty, emptyTitle, err, fieldLabel, grid2, listRow, method, mono, muted, panel, panelFlush, row, small, stack } from "../cls";
 
 export default function Colleagues() {
   const { colleaguesSorted: list, emailDomain, canWrite, write } = useApp();
@@ -61,6 +61,12 @@ export default function Colleagues() {
               <div className="grid min-w-0 gap-0.5">
                 <b>{c.nickname ? <>{c.nickname} <span className={cx(muted, "font-normal")}>· {c.name}</span></> : c.name}</b>
                 <span className={cx(muted, small, mono)}>{c.email}</span>
+                {(c.satispayUrl || c.paypalUrl) && (
+                  <span className={cx(row, "gap-1.5")}>
+                    {c.satispayUrl && <a className={method} href={c.satispayUrl} target="_blank" rel="noopener noreferrer">Satispay</a>}
+                    {c.paypalUrl && <a className={method} href={c.paypalUrl} target="_blank" rel="noopener noreferrer">PayPal</a>}
+                  </span>
+                )}
               </div>
               {canWrite && (
                 <div className={cx(row, "gap-1")}>
@@ -81,6 +87,8 @@ function ColleagueEditor({ colleague: c, onClose }: { colleague?: Colleague; onC
   const [name, setName] = useState(c?.name || "");
   const [nickname, setNickname] = useState(c?.nickname || "");
   const [email, setEmail] = useState(c?.email || "");
+  const [satispay, setSatispay] = useState(c?.satispayUrl || "");
+  const [paypal, setPaypal] = useState(c?.paypalUrl || "");
   const [error, setError] = useState("");
 
   const save = async (e: FormEvent) => {
@@ -95,9 +103,12 @@ function ColleagueEditor({ colleague: c, onClose }: { colleague?: Colleague; onC
       || (others.some((x) => x.email.toLowerCase() === m) ? "Questa mail è già registrata." : "")
       || (others.some((x) => personKey(x.name) === personKey(n)) ? "C'è già un collega con questo nome: aggiungi l'iniziale del cognome per distinguerli." : "")
       || (nick && others.some(taken) ? `Il soprannome “${nick}” è già usato da un altro collega.` : "");
-    setError(err);
-    if (err) return;
-    const ok = await write((s) => s.set("colleagues", c?.id || s.newId("colleagues"), { name: n, nickname: nick, email: m }), c ? "Collega aggiornato" : "Collega registrato");
+    const sUrl = normalizePayUrl(satispay), pUrl = normalizePayUrl(paypal);
+    const linkErr = err ? "" : sUrl == null ? "Il link Satispay non è valido: incolla quello condiviso dall'app."
+      : pUrl == null ? "Il link PayPal non è valido: incolla quello condiviso dall'app." : "";
+    setError(err || linkErr);
+    if (err || linkErr) return;
+    const ok = await write((s) => s.set("colleagues", c?.id || s.newId("colleagues"), { name: n, nickname: nick, email: m, satispayUrl: sUrl || "", paypalUrl: pUrl || "" }), c ? "Collega aggiornato" : "Collega registrato");
     if (ok) onClose();
   };
 
@@ -111,6 +122,15 @@ function ColleagueEditor({ colleague: c, onClose }: { colleague?: Colleague; onC
           <input type="email" className={mono} value={email} placeholder={emailDomain ? `nome.cognome@${emailDomain}` : "nome.cognome@azienda.it"} onChange={(e) => setEmail(e.target.value)} />
         </label>
       </div>
+      <div className={grid2}>
+        <label className={fieldLabel}>Link QR Satispay (facoltativo)
+          <input inputMode="url" className={mono} value={satispay} placeholder="Incolla il link dall'app Satispay" onChange={(e) => setSatispay(e.target.value)} />
+        </label>
+        <label className={fieldLabel}>Link QR PayPal (facoltativo)
+          <input inputMode="url" className={mono} value={paypal} placeholder="Incolla il link dall'app PayPal" onChange={(e) => setPaypal(e.target.value)} />
+        </label>
+      </div>
+      <p className={cx(muted, small, "m-0")}>Quando questo collega paga un pranzo, gli altri trovano questi link per rimborsarlo.</p>
       {error && <p className={err}>{error}</p>}
       <div className={row}>
         <button className={btnPrimary} type="submit">{c ? "Salva" : "Registra collega"}</button>

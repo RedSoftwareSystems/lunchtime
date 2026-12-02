@@ -1,9 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { useApp } from "../App";
 import type { Lunch, PaymentMethod } from "../types";
-import { PAYMENT_METHODS, colleagueOptions, methodsText, resolveColleague } from "../utils";
+import { PAYMENT_METHODS, colleagueOptions, methodsText, payerLinks, resolveColleague } from "../utils";
 import Combobox from "./Combobox";
-import { btnGhost, btnPrimary, comboWrap, fieldLabel, grid2, listbox, muted, panel, row } from "../cls";
+import { btnGhost, btnPrimary, comboWrap, cx, fieldLabel, grid2, listbox, muted, panel, row } from "../cls";
 
 /** Tendina a scelta multipla dei metodi di pagamento accettati. */
 export function MethodsSelect({ value, onChange }: { value: PaymentMethod[]; onChange: (v: PaymentMethod[]) => void }) {
@@ -67,6 +67,20 @@ export function PaymentFields({ value, onChange }: { value: PaymentDraft; onChan
       </div>
     </div>
   );
+}
+
+/** Etichette dei metodi accettati: diventano link se chi paga ha salvato il link QR di Satispay/PayPal. */
+export function MethodChips({ lunch, className }: { lunch: Lunch; className: string }) {
+  const { colleaguesSorted } = useApp();
+  const links = payerLinks(lunch, colleaguesSorted);
+  return <>
+    {PAYMENT_METHODS.filter((m) => lunch.paymentMethods?.includes(m.id)).map((m) => {
+      const l = links.find((x) => x.method === m.id);
+      return l
+        ? <a key={m.id} className={cx(className, "hover:underline")} href={l.url} target="_blank" rel="noopener noreferrer" title={`Paga con ${m.label}`}>{m.label} ↗</a>
+        : <span key={m.id} className={className}>{m.label}</span>;
+    })}
+  </>;
 }
 
 /** Modifica del pagamento dal dettaglio di un pranzo già aperto. */

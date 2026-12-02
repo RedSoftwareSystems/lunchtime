@@ -8,7 +8,8 @@ Piccola webapp React + TypeScript (Vite), con stile in Tailwind CSS v4, per racc
   **Codice pietanza** (obbligatorio) si sceglie dal menu o si scrive. Un codice nuovo chiede nome e prezzo e viene salvato nel menu del ristorante.
 - **Riepilogo**: una lista per ristorante pronta da copiare, quota di ciascun collega, totale.
 - **Ristoranti**: menu facoltativo (codice, pietanza, prezzo), importabile incollando righe `codice;pietanza;prezzo`.
-- **Colleghi**: nome, soprannome facoltativo (si cerca anche per soprannome) e mail aziendale; il dominio aziendale (es. `azienda.it`) si imposta nella stessa sezione e le mail fuori dominio vengono rifiutate.
+- **Colleghi**: nome, soprannome facoltativo (si cerca anche per soprannome), mail aziendale e, facoltativi, i link QR di Satispay e PayPal
+  (si incollano quelli condivisi dalle app). Se chi paga un pranzo ha i link, i metodi accettati diventano cliccabili e i link finiscono nel testo "Copia quote"; il dominio aziendale (es. `azienda.it`) si imposta nella stessa sezione e le mail fuori dominio vengono rifiutate.
 - **Storico** dei pranzi segnati come inviati.
 
 ## Sviluppo
