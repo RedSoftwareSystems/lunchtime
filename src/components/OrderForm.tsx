@@ -3,6 +3,7 @@ import { useApp } from "../App";
 import type { Lunch, MenuItem, Order } from "../types";
 import { byCode, codeKey, colleagueOptions, euro, ls, parsePrice, resolveColleague } from "../utils";
 import Combobox, { type ComboOption } from "./Combobox";
+import { badge, between, btnGhost, btnPrimary, code as codeCls, cx, err, fieldLabel, mono, muted, num, panel, req, row, small } from "../cls";
 
 export interface OrderDraft {
   editingId: string | null;
@@ -39,6 +40,9 @@ interface Props {
   draft: OrderDraft;
   setDraft: Dispatch<SetStateAction<OrderDraft>>;
 }
+
+const wide = "col-span-2 max-[680px]:col-span-full";
+const lookup = "col-span-full flex flex-wrap items-center gap-2.5 rounded-lg bg-surface-2 px-3 py-2 text-[0.9rem]";
 
 export default function OrderForm({ lunch, rids, draft: d, setDraft }: Props) {
   const { restaurants, restName, colleaguesSorted, orders, write, nameLabel } = useApp();
@@ -99,45 +103,45 @@ export default function OrderForm({ lunch, rids, draft: d, setDraft }: Props) {
   };
 
   return (
-    <form className="panel" onSubmit={submit} autoComplete="off">
-      <div className="row between">
+    <form className={panel} onSubmit={submit} autoComplete="off">
+      <div className={cx(row, between)}>
         <h2>{d.editingId ? "Modifica ordine" : "Aggiungi un piatto"}</h2>
-        {d.editingId && <button type="button" className="btn ghost" onClick={() => setDraft(blankOrder(rids, { colleague: d.colleague, rid }))}>Annulla modifica</button>}
+        {d.editingId && <button type="button" className={btnGhost} onClick={() => setDraft(blankOrder(rids, { colleague: d.colleague, rid }))}>Annulla modifica</button>}
       </div>
-      <div className="orderform">
-        <label className="f"><span>Collega<span className="req" aria-hidden>*</span></span>
+      <div className="grid grid-cols-[1.3fr_1.3fr_1fr_0.6fr] items-end gap-3 max-[680px]:grid-cols-2">
+        <label className={fieldLabel}><span>Collega<span className={req} aria-hidden>*</span></span>
           <Combobox value={nameLabel(d.colleague)} onChange={(v) => set({ colleague: v })} options={colleagueOpts}
             placeholder="Scegli o scrivi il tuo nome" aria-label="Collega"
             emptyText={colleagueOpts.length ? "Non in elenco: verrà usato il nome scritto" : "Nessun collega registrato: scrivi il tuo nome"} />
         </label>
-        <label className="f">Ristorante
+        <label className={fieldLabel}>Ristorante
           <select value={rid} onChange={(e) => set({ rid: e.target.value })}>
             {rids.map((id) => <option key={id} value={id}>{restName(id)}</option>)}
           </select>
         </label>
-        <label className="f"><span>Codice pietanza<span className="req" aria-hidden>*</span></span>
+        <label className={fieldLabel}><span>Codice pietanza<span className={req} aria-hidden>*</span></span>
           <Combobox value={d.code} onChange={(v) => set({ code: v })} options={codeOptions}
-            inputRef={codeRef} inputClassName="mono" valueClassName="code" aria-label="Codice pietanza"
+            inputRef={codeRef} inputClassName={mono} valueClassName={codeCls} aria-label="Codice pietanza"
             placeholder={menu.length ? "Scegli o scrivi" : "Scrivi un codice"}
             emptyText={code ? `Codice nuovo: verrà aggiunto al menu` : "Menu vuoto: scrivi un codice"} />
         </label>
-        <label className="f">Quantità
+        <label className={fieldLabel}>Quantità
           <input type="number" min="1" max="99" inputMode="numeric" value={d.qty} onChange={(e) => set({ qty: e.target.value })} />
         </label>
 
         {found ? (
-          <div className="lookup">
-            <span className="code">{found.code}</span><b>{found.name}</b><span className="num">{euro(found.price)}</span>
-            {qtyNum > 1 && <span className="muted num">= {euro(found.price * qtyNum)}</span>}
+          <div className={lookup}>
+            <span className={codeCls}>{found.code}</span><b>{found.name}</b><span className={num}>{euro(found.price)}</span>
+            {qtyNum > 1 && <span className={cx(muted, num)}>= {euro(found.price * qtyNum)}</span>}
           </div>
         ) : isNew ? (
-          <div className="lookup">
-            <span className="badge">Nuovo codice</span>
-            <span className="muted small">Il codice {code} non è nel menu di {rest?.name || "questo ristorante"}: scrivi pietanza e prezzo, verrà salvato nel menu.</span>
+          <div className={lookup}>
+            <span className={badge}>Nuovo codice</span>
+            <span className={cx(muted, small)}>Il codice {code} non è nel menu di {rest?.name || "questo ristorante"}: scrivi pietanza e prezzo, verrà salvato nel menu.</span>
           </div>
         ) : (
-          <div className="lookup">
-            <span className="muted small">
+          <div className={lookup}>
+            <span className={cx(muted, small)}>
               {menu.length ? `Scegli un piatto dal menu di ${rest?.name} (${menu.length} piatti) o scrivi un codice nuovo.`
                 : `${rest?.name || "Questo ristorante"} non ha ancora un menu: scrivi un codice, verrà aggiunto al menu.`}
             </span>
@@ -145,22 +149,22 @@ export default function OrderForm({ lunch, rids, draft: d, setDraft }: Props) {
         )}
 
         {isNew && (
-          <label className="f wide"><span>Pietanza<span className="req" aria-hidden>*</span></span>
+          <label className={cx(fieldLabel, wide)}><span>Pietanza<span className={req} aria-hidden>*</span></span>
             <input value={d.dish} placeholder="es. Insalatona con tonno" onChange={(e) => set({ dish: e.target.value })} />
           </label>
         )}
         {isNew && (
-          <label className="f"><span>Prezzo unitario (€)<span className="req" aria-hidden>*</span></span>
-            <input className="mono" inputMode="decimal" value={d.price} placeholder="0,00" onChange={(e) => set({ price: e.target.value })} />
+          <label className={fieldLabel}><span>Prezzo unitario (€)<span className={req} aria-hidden>*</span></span>
+            <input className={mono} inputMode="decimal" value={d.price} placeholder="0,00" onChange={(e) => set({ price: e.target.value })} />
           </label>
         )}
-        <label className={"f " + (isNew ? "" : "wide")}>Nota
+        <label className={cx(fieldLabel, !isNew && wide)}>Nota
           <input value={d.note} placeholder="es. senza glutine" onChange={(e) => set({ note: e.target.value })} />
         </label>
 
-        <div className="full row">
-          <button className="btn primary" type="submit">{d.editingId ? "Salva modifiche" : "Aggiungi all'ordine"}</button>
-          {d.error && <span className="err">{d.error}</span>}
+        <div className={cx(row, "col-span-full")}>
+          <button className={btnPrimary} type="submit">{d.editingId ? "Salva modifiche" : "Aggiungi all'ordine"}</button>
+          {d.error && <span className={err}>{d.error}</span>}
         </div>
       </div>
     </form>

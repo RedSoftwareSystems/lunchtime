@@ -8,6 +8,7 @@ import Restaurants from "./components/Restaurants";
 import History from "./components/History";
 import Colleagues from "./components/Colleagues";
 import ThemeSwitch from "./components/ThemeSwitch";
+import { banner, cx, empty, emptyTitle } from "./cls";
 
 type Tab = "pranzi" | "ristoranti" | "colleghi" | "storico";
 export type LunchSub = "ordini" | "riepilogo";
@@ -127,18 +128,27 @@ export default function App() {
   const lunch = lunchView && data.lunches[lunchView.id];
   const ready = conn.mode !== "loading" && (loaded.lunches || notice);
 
+  const tabCls = (active: boolean) => cx(
+    "inline-flex items-center gap-1.5 rounded-full border-0 px-3.5 py-[7px] text-[0.9rem] font-medium",
+    active ? "bg-surface text-fg shadow-[0_1px_2px_rgb(0_0_0/0.08)]" : "bg-transparent text-muted hover:text-fg",
+  );
+  const countCls = "rounded-full px-[7px] text-[0.72rem] leading-[1.6]";
+
   return (
     <AppCtx.Provider value={ctx}>
-      <div className="wrap">
-        <header className="top">
-          <div className="brand"><b>LunchTime</b><span>prenotazioni pranzo condivise</span></div>
-          <div className="top-actions">
-            <nav className="tabs" aria-label="Sezioni">
+      <div className="mx-auto grid max-w-[960px] gap-5">
+        <header className="flex flex-wrap items-center justify-between gap-3 pt-5 pb-1">
+          <div className="flex items-baseline gap-2.5">
+            <b className="font-display text-[1.3rem]">LunchTime</b>
+            <span className="text-[0.85rem] text-muted">prenotazioni pranzo condivise</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <nav className="flex gap-1 rounded-full bg-surface-2 p-1" aria-label="Sezioni">
               {TABS.map((t) => (
-                <button key={t} className="tab" aria-current={tab === t ? "page" : undefined} onClick={() => goTab(t)}>
+                <button key={t} className={tabCls(tab === t)} aria-current={tab === t ? "page" : undefined} onClick={() => goTab(t)}>
                   {TAB_LABEL[t]}
-                  {t === "pranzi" && openCount > 0 && <span className="count">{openCount}</span>}
-                  {t === "storico" && unpaidSent > 0 && <span className="count due" title="Pranzi con quote ancora aperte">{unpaidSent}</span>}
+                  {t === "pranzi" && openCount > 0 && <span className={cx(countCls, "bg-accent text-accent-fg")}>{openCount}</span>}
+                  {t === "storico" && unpaidSent > 0 && <span className={cx(countCls, "bg-warn text-surface")} title="Pranzi con quote ancora aperte">{unpaidSent}</span>}
                 </button>
               ))}
             </nav>
@@ -147,20 +157,24 @@ export default function App() {
         </header>
 
         {conn.mode === "local" && (
-          <div className="banner">Modalità locale: i dati restano solo in questo browser. Apri la pagina dal link condiviso su claude.ai per vedere gli ordini dei colleghi.</div>
+          <div className={banner}>Modalità locale: i dati restano solo in questo browser. Apri la pagina dal link condiviso su claude.ai per vedere gli ordini dei colleghi.</div>
         )}
         {conn.mode === "shared" && !conn.canWrite && (
-          <div className="banner">Puoi consultare i pranzi ma non modificarli. Chiedi a chi ha condiviso la pagina l'accesso come Contributor.</div>
+          <div className={banner}>Puoi consultare i pranzi ma non modificarli. Chiedi a chi ha condiviso la pagina l'accesso come Contributor.</div>
         )}
-        {notice && <div className="banner">{notice}</div>}
+        {notice && <div className={banner}>{notice}</div>}
 
         {!ready ? (
-          <div className="panel empty"><b>Carico i pranzi…</b><p>Un attimo, sto leggendo ordini e ristoranti condivisi.</p></div>
+          <div className={empty}><b className={emptyTitle}>Carico i pranzi…</b><p>Un attimo, sto leggendo ordini e ristoranti condivisi.</p></div>
         ) : tab === "pranzi" ? (
           lunch ? <LunchDetail key={lunch.id} lunch={lunch} initialSub={lunchView.sub} /> : <LunchList />
         ) : tab === "ristoranti" ? <Restaurants /> : tab === "colleghi" ? <Colleagues /> : <History />}
       </div>
-      {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
+      {toastMsg && (
+        <div role="status" className="fixed bottom-[calc(18px+env(safe-area-inset-bottom,0px))] left-1/2 z-20 max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-lg bg-fg px-4 py-2.5 text-[0.9rem] text-bg shadow-[0_6px_20px_rgb(0_0_0/0.2)] motion-safe:animate-rise">
+          {toastMsg}
+        </div>
+      )}
     </AppCtx.Provider>
   );
 }

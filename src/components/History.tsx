@@ -1,5 +1,6 @@
 import { useApp } from "../App";
 import { LunchCard } from "./ui";
+import { empty, emptyTitle } from "../cls";
 
 export default function History() {
   const { lunches, openLunch } = useApp();
@@ -10,12 +11,12 @@ export default function History() {
     <>
       <h1>Storico</h1>
       {!past.length ? (
-        <div className="panel empty">
-          <b>Lo storico è vuoto</b>
+        <div className={empty}>
+          <b className={emptyTitle}>Lo storico è vuoto</b>
           <p>Quando un pranzo viene segnato come inviato, lo trovi qui con il riepilogo e le quote di tutti.</p>
         </div>
       ) : (
-        <div className="lunches">{past.map((l) => <LunchCard key={l.id} lunch={l} onOpen={() => openLunch(l.id, "riepilogo")} />)}</div>
+        <div className="grid gap-2.5">{past.map((l) => <LunchCard key={l.id} lunch={l} onOpen={() => openLunch(l.id, "riepilogo")} />)}</div>
       )}
     </>
   );

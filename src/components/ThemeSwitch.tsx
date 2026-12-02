@@ -1,4 +1,5 @@
 import { useTheme } from "../theme";
+import { cx } from "../cls";
 
 /** Interruttore chiaro/scuro. Di default segue la preferenza del browser. */
 export default function ThemeSwitch() {
@@ -6,10 +7,10 @@ export default function ThemeSwitch() {
   const dark = theme === "dark";
   const label = dark ? "Passa al tema chiaro" : "Passa al tema scuro";
   return (
-    <button type="button" className="theme-switch" role="switch" aria-checked={dark} aria-label={label}
+    <button type="button" className="rounded-full p-1 text-fg" role="switch" aria-checked={dark} aria-label={label}
       title={label + (followsSystem ? " (ora segue il browser)" : "")} onClick={toggle}>
-      <span className="track" aria-hidden>
-        <span className="thumb">
+      <span className="relative block h-[30px] w-[52px] rounded-full border border-line bg-surface-2" aria-hidden>
+        <span className={cx("absolute top-0.5 left-0.5 grid size-6 place-items-center rounded-full bg-surface text-accent shadow-[0_1px_3px_rgb(0_0_0/0.2)] motion-safe:transition-transform", dark && "translate-x-[22px]")}>
           {dark ? (
             <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z" /></svg>
           ) : (

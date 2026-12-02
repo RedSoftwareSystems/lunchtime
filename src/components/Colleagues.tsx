@@ -3,6 +3,7 @@ import { useApp } from "../App";
 import type { Colleague } from "../types";
 import { emailError, normalizeDomain, personKey } from "../utils";
 import { ConfirmButton } from "./ui";
+import { between, btn, btnGhost, btnPrimary, cx, empty, emptyTitle, err, fieldLabel, grid2, listRow, mono, muted, panel, panelFlush, row, small, stack } from "../cls";
 
 export default function Colleagues() {
   const { colleaguesSorted: list, emailDomain, canWrite, write } = useApp();
@@ -18,27 +19,27 @@ export default function Colleagues() {
 
   return (
     <>
-      <div className="row between">
+      <div className={cx(row, between)}>
         <h1>Colleghi</h1>
-        {canWrite && !editing && <button className="btn primary" onClick={() => setEditing("new")}>Aggiungi collega</button>}
+        {canWrite && !editing && <button className={btnPrimary} onClick={() => setEditing("new")}>Aggiungi collega</button>}
       </div>
 
-      <form className="panel" onSubmit={saveDomain}>
-        <div className="row between">
-          <div className="stack" style={{ gap: 2 }}>
+      <form className={panel} onSubmit={saveDomain}>
+        <div className={cx(row, between)}>
+          <div className="grid gap-0.5">
             <h3>Dominio aziendale</h3>
-            <span className="muted small">
+            <span className={cx(muted, small)}>
               {emailDomain ? `Si possono registrare solo mail che finiscono con @${emailDomain}.` : "Nessun dominio impostato: qualsiasi mail è accettata."}
             </span>
           </div>
-          {canWrite && domainDraft == null && <button type="button" className="btn" onClick={() => setDomainDraft(emailDomain)}>{emailDomain ? "Cambia" : "Imposta dominio"}</button>}
+          {canWrite && domainDraft == null && <button type="button" className={btn} onClick={() => setDomainDraft(emailDomain)}>{emailDomain ? "Cambia" : "Imposta dominio"}</button>}
         </div>
         {domainDraft != null && (
-          <div className="row">
-            <span className="mono">@</span>
-            <input autoFocus className="mono" style={{ flex: 1, minWidth: 160 }} value={domainDraft} placeholder="azienda.it" onChange={(e) => setDomainDraft(e.target.value)} />
-            <button className="btn primary" type="submit">Salva</button>
-            <button className="btn ghost" type="button" onClick={() => setDomainDraft(null)}>Annulla</button>
+          <div className={row}>
+            <span className={mono}>@</span>
+            <input autoFocus className={cx(mono, "min-w-40 flex-1")} value={domainDraft} placeholder="azienda.it" onChange={(e) => setDomainDraft(e.target.value)} />
+            <button className={btnPrimary} type="submit">Salva</button>
+            <button className={btnGhost} type="button" onClick={() => setDomainDraft(null)}>Annulla</button>
           </div>
         )}
       </form>
@@ -46,24 +47,24 @@ export default function Colleagues() {
       {editing === "new" && <ColleagueEditor onClose={() => setEditing(null)} />}
 
       {!list.length && editing !== "new" ? (
-        <div className="panel empty">
-          <b>Nessun collega registrato</b>
+        <div className={empty}>
+          <b className={emptyTitle}>Nessun collega registrato</b>
           <p>Registra nome e mail aziendale dei colleghi: compariranno nella tendina "Collega" quando si aggiunge un piatto. Chi non è in elenco può sempre scrivere il proprio nome.</p>
-          {canWrite && <button className="btn primary" onClick={() => setEditing("new")}>Aggiungi collega</button>}
+          {canWrite && <button className={btnPrimary} onClick={() => setEditing("new")}>Aggiungi collega</button>}
         </div>
       ) : list.length > 0 && (
-        <div className="panel" style={{ gap: 0 }}>
+        <div className={panelFlush}>
           {list.map((c) => editing === c.id ? (
-            <div key={c.id} style={{ padding: "12px 0" }}><ColleagueEditor colleague={c} onClose={() => setEditing(null)} /></div>
+            <div key={c.id} className="py-3"><ColleagueEditor colleague={c} onClose={() => setEditing(null)} /></div>
           ) : (
-            <div key={c.id} className="rcard">
-              <div className="stack" style={{ gap: 2, minWidth: 0 }}>
-                <b>{c.nickname ? <>{c.nickname} <span className="muted" style={{ fontWeight: 400 }}>· {c.name}</span></> : c.name}</b>
-                <span className="muted small mono">{c.email}</span>
+            <div key={c.id} className={listRow}>
+              <div className="grid min-w-0 gap-0.5">
+                <b>{c.nickname ? <>{c.nickname} <span className={cx(muted, "font-normal")}>· {c.name}</span></> : c.name}</b>
+                <span className={cx(muted, small, mono)}>{c.email}</span>
               </div>
               {canWrite && (
-                <div className="row" style={{ gap: 4 }}>
-                  <button className="btn" onClick={() => setEditing(c.id)}>Modifica</button>
+                <div className={cx(row, "gap-1")}>
+                  <button className={btn} onClick={() => setEditing(c.id)}>Modifica</button>
                   <ConfirmButton label="Elimina" armedLabel="Conferma" onConfirm={() => write((s) => s.del("colleagues", c.id), "Collega eliminato")} />
                 </div>
               )}
@@ -101,19 +102,19 @@ function ColleagueEditor({ colleague: c, onClose }: { colleague?: Colleague; onC
   };
 
   return (
-    <form className={c ? "stack" : "panel"} onSubmit={save} autoComplete="off">
+    <form className={c ? stack : panel} onSubmit={save} autoComplete="off">
       <h2>{c ? "Modifica collega" : "Nuovo collega"}</h2>
-      <div className="grid2">
-        <label className="f">Nome e cognome<input autoFocus value={name} placeholder="es. Maria Rossi" onChange={(e) => setName(e.target.value)} /></label>
-        <label className="f">Soprannome (facoltativo)<input value={nickname} placeholder="es. Mari" onChange={(e) => setNickname(e.target.value)} /></label>
-        <label className="f">Mail aziendale
-          <input type="email" className="mono" value={email} placeholder={emailDomain ? `nome.cognome@${emailDomain}` : "nome.cognome@azienda.it"} onChange={(e) => setEmail(e.target.value)} />
+      <div className={grid2}>
+        <label className={fieldLabel}>Nome e cognome<input autoFocus value={name} placeholder="es. Maria Rossi" onChange={(e) => setName(e.target.value)} /></label>
+        <label className={fieldLabel}>Soprannome (facoltativo)<input value={nickname} placeholder="es. Mari" onChange={(e) => setNickname(e.target.value)} /></label>
+        <label className={fieldLabel}>Mail aziendale
+          <input type="email" className={mono} value={email} placeholder={emailDomain ? `nome.cognome@${emailDomain}` : "nome.cognome@azienda.it"} onChange={(e) => setEmail(e.target.value)} />
         </label>
       </div>
-      {error && <p className="err">{error}</p>}
-      <div className="row">
-        <button className="btn primary" type="submit">{c ? "Salva" : "Registra collega"}</button>
-        <button className="btn ghost" type="button" onClick={onClose}>Annulla</button>
+      {error && <p className={err}>{error}</p>}
+      <div className={row}>
+        <button className={btnPrimary} type="submit">{c ? "Salva" : "Registra collega"}</button>
+        <button className={btnGhost} type="button" onClick={onClose}>Annulla</button>
       </div>
     </form>
   );

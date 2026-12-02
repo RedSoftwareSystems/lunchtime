@@ -3,6 +3,7 @@ import { useApp } from "../App";
 import type { Lunch } from "../types";
 import { euro, isPaid, isPayerName, lineTotal, ls, peopleText, personKey, resolveColleague, sum, type Person } from "../utils";
 import { CopyButton } from "./ui";
+import { bannerInfo, between, btn, check, copyText, cx, muted, num, panel, pillDue, pillOpen, pillSent, row, small } from "../cls";
 
 /**
  * Quote per collega con il flag "Pagato".
@@ -28,56 +29,56 @@ export default function Shares({ lunch, people, rids }: { lunch: Lunch; people: 
   const iAmIt = () => { if (!lunch.payer) return; ls.set("pranzo-nome", lunch.payer); setMe(lunch.payer); };
 
   return (
-    <div className="panel">
-      <div className="row between">
-        <div className="stack" style={{ gap: 2 }}>
+    <div className={panel}>
+      <div className={cx(row, between)}>
+        <div className="grid gap-0.5">
           <h2>Quota per collega</h2>
           {lunch.payer && debtors.length > 0 && (
-            <span className="small muted">{iAmPayer ? <>Riscossi {euro(collected)} su {euro(due)}: mancano {euro(due - collected)}</> : <>Incassati {euro(collected)} su {euro(due)} da rimborsare a {nameLabel(lunch.payer)}</>}</span>
+            <span className={cx(muted, small)}>{iAmPayer ? <>Riscossi {euro(collected)} su {euro(due)}: mancano {euro(due - collected)}</> : <>Incassati {euro(collected)} su {euro(due)} da rimborsare a {nameLabel(lunch.payer)}</>}</span>
           )}
         </div>
         <CopyButton text={peopleText(lunch, people, nameLabel, canon)} label="Copia quote" preRef={preRef} />
       </div>
 
       {lunch.payer && canWrite && !iAmPayer && (
-        <div className="banner info row between">
+        <div className={cx(bannerInfo, row, between)}>
           <span>Solo {nameLabel(lunch.payer)}, che paga il pranzo, può segnare le quote come pagate.</span>
-          <button type="button" className="btn" onClick={iAmIt}>Sono io</button>
+          <button type="button" className={btn} onClick={iAmIt}>Sono io</button>
         </div>
       )}
-      {!lunch.payer && <p className="small muted">Imposta chi paga per poter segnare le quote pagate.</p>}
+      {!lunch.payer && <p className={cx(muted, small)}>Imposta chi paga per poter segnare le quote pagate.</p>}
 
-      <div className="people">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2.5">
         {people.map((p) => {
           const payer = isPayerName(lunch, p.name, canon);
           const paid = isPaid(lunch, p.name, canon);
           return (
-            <div key={p.name} className={"person" + (paid ? " paid" : "")}>
-              <div className="ph"><b>{nameLabel(p.name)}</b><span className="num">{euro(sum(p.orders))}</span></div>
-              <ul>
+            <div key={p.name} className={cx("grid content-start gap-1.5 rounded-[10px] border border-line px-3.5 py-3", paid && "bg-surface-2")}>
+              <div className="flex items-baseline justify-between gap-2"><b className="font-display">{nameLabel(p.name)}</b><span className={cx(num, "font-semibold", paid && "text-muted line-through")}>{euro(sum(p.orders))}</span></div>
+              <ul className="m-0 grid list-none gap-0.5 p-0 text-[0.88rem] text-muted">
                 {p.orders.map((o) => (
-                  <li key={o.id}>
+                  <li key={o.id} className="flex justify-between gap-2">
                     <span>{o.qty}× {o.dishName}{rids.length > 1 ? ` · ${restName(o.restaurantId)}` : ""}</span>
-                    <span className="num">{euro(lineTotal(o))}</span>
+                    <span className={num}>{euro(lineTotal(o))}</span>
                   </li>
                 ))}
               </ul>
               {lunch.payer && (
-                <div className="paystate">
-                  {payer ? <span className="pill sent">Incassa</span>
+                <div className="mt-0.5 flex justify-end border-t border-dashed border-line pt-1">
+                  {payer ? <span className={pillSent}>Incassa</span>
                     : canMark ? (
-                      <label className={"check" + (paid ? " on" : "")}>
+                      <label className={check(paid, { compact: true })}>
                         <input type="checkbox" checked={paid} onChange={(e) => setPaid(p, e.target.checked)} />
                         Pagato
                       </label>
-                    ) : <span className={"pill " + (paid ? "open" : "due")}>{paid ? "Pagato" : iAmPayer ? "Da riscuotere" : "Da pagare"}</span>}
+                    ) : <span className={paid ? pillOpen : pillDue}>{paid ? "Pagato" : iAmPayer ? "Da riscuotere" : "Da pagare"}</span>}
                 </div>
               )}
             </div>
           );
         })}
       </div>
-      <pre ref={preRef} className="copytext" hidden>{peopleText(lunch, people, nameLabel, canon)}</pre>
+      <pre ref={preRef} className={copyText} hidden>{peopleText(lunch, people, nameLabel, canon)}</pre>
     </div>
   );
 }
