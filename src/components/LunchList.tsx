@@ -3,6 +3,7 @@ import { useApp } from "../App";
 import { euro, fmtDateLong, isPayerName, ls, personKey, resolveColleague, sum, todayISO, unpaidShares } from "../utils";
 import { LunchCard, QuickAddRestaurant, RestaurantChecks } from "./ui";
 import { PaymentFields, type PaymentDraft } from "./Payment";
+import { bannerDue, bannerInfo, between, btn, btnGhost, btnPrimary, cx, empty, emptyTitle, err, fieldLabel, grid2, panel, row, sectionLabel, stack } from "../cls";
 
 /** Promemoria per chi usa questo dispositivo: cosa deve ancora pagare, o cosa deve ancora ricevere. */
 function MyBalance() {
@@ -21,11 +22,11 @@ function MyBalance() {
   if (!owe.length && !toReceive) return null;
   owe.sort((a, b) => a.date.localeCompare(b.date));
   return (
-    <div className="banner due stack">
+    <div className={bannerDue}>
       {owe.map((o) => (
-        <div key={o.lunchId} className="row between">
+        <div key={o.lunchId} className={cx(row, between)}>
           <span>Devi <b>{euro(o.amount)}</b> a <b>{nameLabel(o.payer)}</b> per il pranzo di {fmtDateLong(o.date)}.</span>
-          <button type="button" className="btn" onClick={() => openLunch(o.lunchId, "riepilogo")}>Vedi quota</button>
+          <button type="button" className={btn} onClick={() => openLunch(o.lunchId, "riepilogo")}>Vedi quota</button>
         </div>
       ))}
       {toReceive > 0 && (
@@ -44,21 +45,21 @@ export default function LunchList() {
 
   return (
     <>
-      <div className="row between">
+      <div className={cx(row, between)}>
         <h1>Pranzi aperti</h1>
-        {canWrite && !opening && <button className="btn primary" onClick={() => setOpening(true)}>Apri un pranzo</button>}
+        {canWrite && !opening && <button className={btnPrimary} onClick={() => setOpening(true)}>Apri un pranzo</button>}
       </div>
       <MyBalance />
       {opening && <OpenLunchForm onDone={(id) => { setOpening(false); if (id) openLunch(id); }} />}
       {!open.length && !opening && (
-        <div className="panel empty">
-          <b>Nessun pranzo aperto</b>
+        <div className={empty}>
+          <b className={emptyTitle}>Nessun pranzo aperto</b>
           <p>Apri il pranzo del giorno scegliendo data e ristoranti: i colleghi potranno aggiungere i loro piatti da questo stesso link.</p>
-          {canWrite && <button className="btn primary" onClick={() => setOpening(true)}>Apri un pranzo</button>}
+          {canWrite && <button className={btnPrimary} onClick={() => setOpening(true)}>Apri un pranzo</button>}
         </div>
       )}
       {open.length > 0 && (
-        <div className="lunches">{open.map((l) => <LunchCard key={l.id} lunch={l} onOpen={() => openLunch(l.id)} />)}</div>
+        <div className="grid gap-2.5">{open.map((l) => <LunchCard key={l.id} lunch={l} onOpen={() => openLunch(l.id)} />)}</div>
       )}
     </>
   );
@@ -95,38 +96,38 @@ function OpenLunchForm({ onDone }: { onDone: (id: string | null) => void }) {
   };
 
   return (
-    <form className="panel" onSubmit={submit}>
+    <form className={panel} onSubmit={submit}>
       <h2>Apri un pranzo</h2>
-      <div className="grid2">
-        <label className="f">Data del pranzo
+      <div className={grid2}>
+        <label className={fieldLabel}>Data del pranzo
           <input type="date" value={date} required autoFocus onChange={(e) => setDate(e.target.value)} />
         </label>
-        <label className="f">Aperto da
+        <label className={fieldLabel}>Aperto da
           <input value={name} placeholder="Il tuo nome" autoComplete="off" onChange={(e) => setName(e.target.value)} />
         </label>
       </div>
       {existing && (
-        <div className="banner info row between">
+        <div className={cx(bannerInfo, row, between)}>
           <span>
             Per {fmtDateLong(existing.date)} c'è già un pranzo{existing.status === "inviato" ? " (già inviato)" : ""}, aperto da {existing.openedBy || "un collega"}.
             Si può aprire un solo pranzo al giorno: per altri ristoranti aggiungili a quello.
           </span>
-          <button type="button" className="btn" onClick={() => { onDone(null); openLunch(existing.id); }}>Vai al pranzo</button>
+          <button type="button" className={btn} onClick={() => { onDone(null); openLunch(existing.id); }}>Vai al pranzo</button>
         </div>
       )}
-      <div className="stack">
-        <span className="small muted" style={{ fontWeight: 500 }}>Ristoranti (uno o più)</span>
+      <div className={stack}>
+        <span className={sectionLabel}>Ristoranti (uno o più)</span>
         <RestaurantChecks selected={rids} onToggle={toggle} />
         <QuickAddRestaurant onAdded={(id) => setRids((r) => [...r, id])} />
       </div>
-      <div className="stack">
-        <span className="small muted" style={{ fontWeight: 500 }}>Pagamento (si può decidere anche dopo)</span>
+      <div className={stack}>
+        <span className={sectionLabel}>Pagamento (si può decidere anche dopo)</span>
         <PaymentFields value={payment} onChange={setPayment} />
       </div>
-      {error && <p className="err">{error}</p>}
-      <div className="row">
-        <button className="btn primary" type="submit" disabled={!!existing}>Apri pranzo</button>
-        <button className="btn ghost" type="button" onClick={() => onDone(null)}>Annulla</button>
+      {error && <p className={err}>{error}</p>}
+      <div className={row}>
+        <button className={btnPrimary} type="submit" disabled={!!existing}>Apri pranzo</button>
+        <button className={btnGhost} type="button" onClick={() => onDone(null)}>Annulla</button>
       </div>
     </form>
   );

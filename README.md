@@ -1,6 +1,6 @@
 # LunchTime
 
-Piccola webapp React + TypeScript (Vite) per raccogliere gli ordini del pranzo tra colleghi.
+Piccola webapp React + TypeScript (Vite), con stile in Tailwind CSS v4, per raccogliere gli ordini del pranzo tra colleghi.
 
 - Un collega **apre un pranzo**: sceglie la data e uno o più ristoranti, e (anche dopo) **chi paga** e i **metodi di rimborso accettati** (Satispay, PayPal, Contanti).
 - Nella pagina del pranzo c'è il **telefono per ordinare** di ogni ristorante (link per chiamare + Copia).
@@ -33,4 +33,6 @@ La versione condivisa è pubblicata come artifact claude.ai con il database cond
 - `src/store.ts` – accesso ai dati (database condiviso o localStorage)
 - `src/utils.ts` – prezzi in centesimi, date, raggruppamenti, testi da copiare
 - `src/App.tsx` – tab, stato globale, connessione ai dati
+- `src/styles.css` – Tailwind e colori del tema (chiaro/scuro) come variabili CSS: `bg-surface`, `text-muted`, `bg-accent`…
+- `src/cls.ts` – classi Tailwind condivise (pulsanti, campi, etichette, riquadri)
 - `src/components/` – lista pranzi, dettaglio, form ordine, riepilogo, ristoranti, colleghi, storico, `Combobox` (tendina con ricerca)
