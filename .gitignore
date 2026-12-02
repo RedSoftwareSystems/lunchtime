@@ -4,5 +4,6 @@ dist/
 .DS_Store
 .env
 .env.*
+!.env.example
 # impostazioni locali di Claude Code (permessi personali)
 .claude/settings.local.json

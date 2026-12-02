@@ -1,44 +1,54 @@
 // Helper puri: soldi (in centesimi), date, raggruppamenti, testi da copiare.
 import type { Colleague, Lunch, Order, PaymentMethod, Restaurant } from "./types";
+import i18n, { locale } from "./i18n";
 
 export const ls = {
   get(k: string, d: string): string { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } },
   set(k: string, v: string): void { try { localStorage.setItem(k, v); } catch { /* storage non disponibile */ } },
 };
 
-const eurFmt = new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" });
-export const euro = (cents: number | null | undefined) => eurFmt.format((cents || 0) / 100);
+// Formati di numeri e date: seguono la lingua scelta (i prezzi restano in euro).
+const eurFmts = new Map<string, Intl.NumberFormat>();
+export function euro(cents: number | null | undefined): string {
+  const l = locale();
+  if (!eurFmts.has(l)) eurFmts.set(l, new Intl.NumberFormat(l, { style: "currency", currency: "EUR" }));
+  return eurFmts.get(l)!.format((cents || 0) / 100);
+}
+/** Separatore decimale della lingua in uso: "," in italiano, "." in inglese. */
+const decimalSep = () => new Intl.NumberFormat(locale()).formatToParts(1.5).find((p) => p.type === "decimal")?.value || ",";
 
-/** "7,50" | "7.50" | "€ 7" -> 750 centesimi; null se non valido. */
+/** "7,50" | "7.50" | "€ 7" | "1.000,50" | "1,000.50" -> centesimi; null se non valido. */
 export function parsePrice(str: string | number | null | undefined): number | null {
   let s = String(str ?? "").trim().replace(/[€\s]/g, "");
   if (!s) return null;
-  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  // Con entrambi i separatori, quello più a destra è il decimale.
+  if (s.includes(",") && s.lastIndexOf(",") > s.lastIndexOf(".")) s = s.replace(/\./g, "").replace(",", ".");
+  else if (s.includes(",")) s = s.replace(/,/g, "");
   const n = Number(s);
   if (!Number.isFinite(n) || n < 0) return null;
   return Math.round(n * 100);
 }
-export const priceInput = (c: number | null | undefined) => (c == null ? "" : (c / 100).toFixed(2).replace(".", ","));
+export const priceInput = (c: number | null | undefined) => (c == null ? "" : (c / 100).toFixed(2).replace(".", decimalSep()));
 
 export function todayISO(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 const dateObj = (iso: string) => new Date(iso + "T12:00:00");
-export const fmtDateLong = (iso: string) => (iso ? dateObj(iso).toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "");
+export const fmtDateLong = (iso: string) => (iso ? dateObj(iso).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "");
 export const fmtDay = (iso: string) => String(dateObj(iso).getDate());
-export const fmtMon = (iso: string) => dateObj(iso).toLocaleDateString("it-IT", { month: "short" }).replace(".", "");
-export const fmtWeekday = (iso: string) => dateObj(iso).toLocaleDateString("it-IT", { weekday: "long" });
+export const fmtMon = (iso: string) => dateObj(iso).toLocaleDateString(locale(), { month: "short" }).replace(".", "");
+export const fmtWeekday = (iso: string) => dateObj(iso).toLocaleDateString(locale(), { weekday: "long" });
 export const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 export const personKey = (n: string | undefined) => String(n || "").trim().toLowerCase().replace(/\s+/g, " ");
 export const codeKey = (c: string | undefined) => String(c || "").trim().toLowerCase();
-export const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "it", { sensitivity: "base" });
+export const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, locale(), { sensitivity: "base" });
 
 type Coded = { code?: string; name?: string; dishName?: string };
 export const byCode = (a: Coded, b: Coded) =>
-  String(a.code || "~").localeCompare(String(b.code || "~"), "it", { numeric: true }) ||
-  String(a.dishName ?? a.name ?? "").localeCompare(String(b.dishName ?? b.name ?? ""), "it");
+  String(a.code || "~").localeCompare(String(b.code || "~"), locale(), { numeric: true }) ||
+  String(a.dishName ?? a.name ?? "").localeCompare(String(b.dishName ?? b.name ?? ""), locale());
 
 /** Trasforma un nome salvato nel nome da mostrare. */
 export type NameLabel = (name: string) => string;
@@ -70,7 +80,7 @@ export function peopleOf(orders: Order[], canon: NameLabel = plainName): Person[
     if (!m.has(k)) m.set(k, { name, orders: [] });
     m.get(k)!.orders.push(o);
   }
-  return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, "it"));
+  return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, locale()));
 }
 
 export interface AggregatedLine {
@@ -123,43 +133,44 @@ export function parsePaste(text: string): { rows: MenuRowInput[]; bad: string[] 
 
 export function restaurantText(p: { date: string; restaurant?: Restaurant; name: string; agg: AggregatedLine[]; includeNames: boolean }): string {
   const { date, restaurant, name, agg, includeNames } = p;
-  const lines = [`Ordine pranzo · ${fmtDateLong(date)}`, name + (restaurant?.phone ? ` (${restaurant.phone})` : ""), ""];
+  const lines = [i18n.t("copy.orderTitle", { date: fmtDateLong(date) }), name + (restaurant?.phone ? ` (${restaurant.phone})` : ""), ""];
   for (const a of agg) {
     lines.push(`${a.qty} × ${a.code ? `[${a.code}] ` : ""}${a.dishName}` + (includeNames ? ` (${a.names.join(", ")})` : ""));
     for (const n of a.notes) lines.push(`    · ${n.text}${n.qty > 1 ? ` (×${n.qty})` : ""}${includeNames ? ` – ${n.who}` : ""}`);
   }
   const count = agg.reduce((t, a) => t + a.qty, 0);
   const tot = agg.reduce((t, a) => t + a.qty * a.unitPrice, 0);
-  lines.push("", `Totale: ${euro(tot)} · ${count} ${count === 1 ? "piatto" : "piatti"}`);
+  lines.push("", `${i18n.t("copy.total", { amount: euro(tot) })} · ${i18n.t("copy.dishes", { count })}`);
   return lines.join("\n");
 }
 
-export const PAYMENT_METHODS: { id: PaymentMethod; label: string }[] = [
+// Satispay e PayPal sono nomi propri; "contanti" si traduce (getter: segue il cambio di lingua).
+export const PAYMENT_METHODS: { readonly id: PaymentMethod; readonly label: string }[] = [
   { id: "satispay", label: "Satispay" },
   { id: "paypal", label: "PayPal" },
-  { id: "contanti", label: "Contanti" },
+  { id: "contanti", get label() { return i18n.t("payment.cash"); } },
 ];
 const methodLabel = (m: PaymentMethod) => PAYMENT_METHODS.find((x) => x.id === m)?.label ?? m;
-/** "Satispay, PayPal o Contanti" */
+/** "Satispay, PayPal o Contanti" / "Satispay, PayPal, or Cash" */
 export function methodsText(methods: PaymentMethod[] | undefined): string {
   const ls = PAYMENT_METHODS.filter((m) => methods?.includes(m.id)).map((m) => methodLabel(m.id));
-  return ls.length <= 1 ? ls.join("") : `${ls.slice(0, -1).join(", ")} o ${ls[ls.length - 1]}`;
+  return new Intl.ListFormat(locale(), { type: "disjunction" }).format(ls);
 }
 /** "Paga Maria Rossi · rimborsi con Satispay o Contanti", "" se non impostato */
 export function paymentLine(lunch: Pick<Lunch, "payer" | "paymentMethods">, label: NameLabel = plainName): string {
   const m = methodsText(lunch.paymentMethods);
   if (!lunch.payer && !m) return "";
-  return [lunch.payer ? `Paga ${label(lunch.payer)}` : "", m ? `rimborsi con ${m}` : ""].filter(Boolean).join(" · ");
+  return [lunch.payer ? i18n.t("copy.pays", { name: label(lunch.payer) }) : "", m ? i18n.t("copy.refundWith", { methods: m }) : ""].filter(Boolean).join(" · ");
 }
 
 export function peopleText(lunch: Lunch, people: Person[], label: NameLabel = plainName, canon: NameLabel = plainName, links: { label: string; url: string }[] = []): string {
   const date = lunch.date;
-  const lines = [`Quote pranzo · ${fmtDateLong(date)}`, ""];
+  const lines = [i18n.t("copy.sharesTitle", { date: fmtDateLong(date) }), ""];
   for (const p of people) {
-    const st = isPayerName(lunch, p.name, canon) ? " (incassa)" : isPaid(lunch, p.name, canon) ? " ✓ pagato" : "";
+    const st = isPayerName(lunch, p.name, canon) ? " " + i18n.t("copy.collects") : isPaid(lunch, p.name, canon) ? " " + i18n.t("copy.paid") : "";
     lines.push(`${label(p.name)}: ${euro(sum(p.orders))}${st}`);
   }
-  lines.push("", `Totale: ${euro(people.reduce((t, p) => t + sum(p.orders), 0))}`);
+  lines.push("", i18n.t("copy.total", { amount: euro(people.reduce((t, p) => t + sum(p.orders), 0)) }));
   const pay = paymentLine(lunch, label);
   if (pay) lines.push(pay.charAt(0).toUpperCase() + pay.slice(1));
   for (const l of links) lines.push(`${l.label}: ${l.url}`);
@@ -171,8 +182,8 @@ export const normalizeDomain = (d: string) => d.trim().toLowerCase().replace(/^@
 
 /** Messaggio d'errore per una mail aziendale non valida, "" se va bene. */
 export function emailError(email: string, domain: string): string {
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "Scrivi una mail valida, es. nome.cognome@azienda.it.";
-  if (domain && !email.endsWith("@" + domain)) return `Serve la mail aziendale: deve finire con @${domain}.`;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return i18n.t("errors.emailInvalid");
+  if (domain && !email.endsWith("@" + domain)) return i18n.t("errors.emailDomain", { domain });
   return "";
 }
 

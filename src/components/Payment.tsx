@@ -1,5 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
-import { useApp } from "../App";
+import { useTranslation } from "react-i18next";
+import { useAppSelector, useColleaguesSorted, useWrite } from "../state/hooks";
+import { selectNameLabel } from "../state/selectors";
 import type { Lunch, PaymentMethod } from "../types";
 import { PAYMENT_METHODS, colleagueOptions, methodsText, payerLinks, resolveColleague } from "../utils";
 import Combobox from "./Combobox";
@@ -7,6 +9,7 @@ import { btnGhost, btnPrimary, comboWrap, cx, fieldLabel, grid2, listbox, muted,
 
 /** Tendina a scelta multipla dei metodi di pagamento accettati. */
 export function MethodsSelect({ value, onChange }: { value: PaymentMethod[]; onChange: (v: PaymentMethod[]) => void }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const listId = useId();
   const wrap = useRef<HTMLDivElement>(null);
@@ -26,7 +29,7 @@ export function MethodsSelect({ value, onChange }: { value: PaymentMethod[]; onC
       <button type="button" className="flex w-full items-center justify-between gap-2 rounded-lg border border-line bg-bg px-[11px] py-[9px] text-left text-[15px] font-normal text-fg" aria-haspopup="listbox" aria-expanded={open} aria-controls={listId}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
-        <span className={value.length ? undefined : muted}>{value.length ? methodsText(value) : "Scegli i metodi"}</span>
+        <span className={value.length ? undefined : muted}>{value.length ? methodsText(value) : t("payment.chooseMethods")}</span>
         <span className="text-[0.8rem] text-muted" aria-hidden>▼</span>
       </button>
       {open && (
@@ -53,16 +56,18 @@ export interface PaymentDraft {
 
 /** Campi "Chi paga" + "Metodi accettati", usati all'apertura del pranzo e nel dettaglio. */
 export function PaymentFields({ value, onChange }: { value: PaymentDraft; onChange: (v: PaymentDraft) => void }) {
-  const { colleaguesSorted, nameLabel } = useApp();
+  const { t } = useTranslation();
+  const colleaguesSorted = useColleaguesSorted();
+  const nameLabel = useAppSelector(selectNameLabel);
   const options = useMemo(() => colleagueOptions(colleaguesSorted), [colleaguesSorted]);
   return (
     <div className={grid2}>
-      <label className={fieldLabel}>Chi paga
+      <label className={fieldLabel}>{t("payment.payer")}
         <Combobox value={nameLabel(value.payer)} onChange={(payer) => onChange({ ...value, payer })} options={options}
-          placeholder="Scegli o scrivi il nome" aria-label="Chi paga"
-          emptyText={options.length ? "Non in elenco: verrà usato il nome scritto" : "Scrivi il nome di chi paga"} />
+          placeholder={t("payment.payerPlaceholder")} aria-label={t("payment.payer")}
+          emptyText={options.length ? t("common.notListed") : t("payment.writePayer")} />
       </label>
-      <div className={fieldLabel}>Metodi di pagamento accettati
+      <div className={fieldLabel}>{t("payment.methods")}
         <MethodsSelect value={value.methods} onChange={(methods) => onChange({ ...value, methods })} />
       </div>
     </div>
@@ -71,13 +76,14 @@ export function PaymentFields({ value, onChange }: { value: PaymentDraft; onChan
 
 /** Etichette dei metodi accettati: diventano link se chi paga ha salvato il link QR di Satispay/PayPal. */
 export function MethodChips({ lunch, className }: { lunch: Lunch; className: string }) {
-  const { colleaguesSorted } = useApp();
+  const { t } = useTranslation();
+  const colleaguesSorted = useColleaguesSorted();
   const links = payerLinks(lunch, colleaguesSorted);
   return <>
     {PAYMENT_METHODS.filter((m) => lunch.paymentMethods?.includes(m.id)).map((m) => {
       const l = links.find((x) => x.method === m.id);
       return l
-        ? <a key={m.id} className={cx(className, "hover:underline")} href={l.url} target="_blank" rel="noopener noreferrer" title={`Paga con ${m.label}`}>{m.label} ↗</a>
+        ? <a key={m.id} className={cx(className, "hover:underline")} href={l.url} target="_blank" rel="noopener noreferrer" title={t("payment.payWith", { method: m.label })}>{m.label} ↗</a>
         : <span key={m.id} className={className}>{m.label}</span>;
     })}
   </>;
@@ -85,20 +91,22 @@ export function MethodChips({ lunch, className }: { lunch: Lunch; className: str
 
 /** Modifica del pagamento dal dettaglio di un pranzo già aperto. */
 export function PaymentEditor({ lunch, onClose }: { lunch: Lunch; onClose: () => void }) {
-  const { write, colleaguesSorted } = useApp();
+  const { t } = useTranslation();
+  const write = useWrite();
+  const colleaguesSorted = useColleaguesSorted();
   const [draft, setDraft] = useState<PaymentDraft>({ payer: lunch.payer || "", methods: lunch.paymentMethods || [] });
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    const ok = await write((s) => s.update("lunches", lunch.id, { payer: resolveColleague(draft.payer, colleaguesSorted), paymentMethods: draft.methods }), "Pagamento aggiornato");
+    const ok = await write((s) => s.update("lunches", lunch.id, { payer: resolveColleague(draft.payer, colleaguesSorted), paymentMethods: draft.methods }), t("payment.updated"));
     if (ok) onClose();
   };
   return (
     <form className={panel} onSubmit={save} autoComplete="off">
-      <h3>Pagamento</h3>
+      <h3>{t("payment.title")}</h3>
       <PaymentFields value={draft} onChange={setDraft} />
       <div className={row}>
-        <button className={btnPrimary} type="submit">Salva</button>
-        <button className={btnGhost} type="button" onClick={onClose}>Annulla</button>
+        <button className={btnPrimary} type="submit">{t("common.save")}</button>
+        <button className={btnGhost} type="button" onClick={onClose}>{t("common.cancel")}</button>
       </div>
     </form>
   );

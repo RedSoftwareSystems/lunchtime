@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
-import { useApp } from "../App";
+import { Trans, useTranslation } from "react-i18next";
+import { useAppSelector, useRestName } from "../state/hooks";
+import { selectCanon, selectNameLabel, selectRestaurants } from "../state/selectors";
 import type { Lunch, Order } from "../types";
 import { MethodChips } from "./Payment";
 import { aggregate, euro, ls, peopleOf, pieces, restaurantText, sum } from "../utils";
@@ -8,14 +10,16 @@ import Shares from "./Shares";
 import { badge, between, check, code, copyText, cx, empty, emptyTitle, muted, num, panel, payline, row, small, total, totalNum } from "../cls";
 
 export default function Summary({ lunch, orders, rids }: { lunch: Lunch; orders: Order[]; rids: string[] }) {
+  const { t } = useTranslation();
   const [includeNames, setIncludeNames] = useState(() => ls.get("pranzo-nomi", "0") === "1");
-  const { nameLabel, canon } = useApp();
+  const nameLabel = useAppSelector(selectNameLabel);
+  const canon = useAppSelector(selectCanon);
 
   if (!orders.length) {
     return (
       <div className={empty}>
-        <b className={emptyTitle}>Niente da riepilogare</b>
-        <p>Quando ci saranno ordini, qui trovi la lista da mandare a ogni ristorante e la quota di ciascun collega.</p>
+        <b className={emptyTitle}>{t("summary.emptyTitle")}</b>
+        <p>{t("summary.emptyText")}</p>
       </div>
     );
   }
@@ -24,22 +28,22 @@ export default function Summary({ lunch, orders, rids }: { lunch: Lunch; orders:
     <>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] bg-accent px-[18px] py-4 text-accent-fg">
         <div>
-          <div className={small}>Totale pranzo · {people.length} {people.length === 1 ? "persona" : "persone"} · {pieces(orders)} piatti</div>
+          <div className={small}>{t("summary.header", { people: t("common.people", { count: people.length }), dishes: t("copy.dishes", { count: pieces(orders) }) })}</div>
           <b className="font-display text-[1.8rem] tabular-nums">{euro(sum(orders))}</b>
         </div>
         {(lunch.payer || !!lunch.paymentMethods?.length) && (
           <div className={cx(payline, "opacity-90")}>
-            {lunch.payer && <span>Paga <b>{nameLabel(lunch.payer)}</b></span>}
+            {lunch.payer && <span><Trans i18nKey="common.pays" values={{ name: nameLabel(lunch.payer) }} components={{ b: <b /> }} /></span>}
             <MethodChips lunch={lunch} className="inline-block rounded-full bg-accent-fg px-[9px] py-0.5 text-[0.78rem] font-semibold text-accent" />
           </div>
         )}
       </div>
 
       <div className={cx(row, between)}>
-        <h2>Liste per la prenotazione</h2>
+        <h2>{t("summary.listsTitle")}</h2>
         <label className={check(includeNames)}>
           <input type="checkbox" checked={includeNames} onChange={(e) => { setIncludeNames(e.target.checked); ls.set("pranzo-nomi", e.target.checked ? "1" : "0"); }} />
-          Includi i nomi
+          {t("summary.includeNames")}
         </label>
       </div>
 
@@ -53,11 +57,14 @@ export default function Summary({ lunch, orders, rids }: { lunch: Lunch; orders:
 }
 
 function RestaurantSummary({ lunch, rid, orders, includeNames }: { lunch: Lunch; rid: string; orders: Order[]; includeNames: boolean }) {
-  const { restaurants, restName, nameLabel } = useApp();
+  const { t } = useTranslation();
+  const restaurants = useAppSelector(selectRestaurants);
+  const restName = useRestName();
+  const nameLabel = useAppSelector(selectNameLabel);
   const preRef = useRef<HTMLPreElement>(null);
   const r = restaurants[rid];
   if (!orders.length) {
-    return <div className={panel}><h3>{restName(rid)}</h3><p className={cx(muted, small)}>Nessun ordine per questo ristorante.</p></div>;
+    return <div className={panel}><h3>{restName(rid)}</h3><p className={cx(muted, small)}>{t("summary.noOrders")}</p></div>;
   }
   const agg = aggregate(orders, nameLabel);
   const text = restaurantText({ date: lunch.date, restaurant: r, name: restName(rid), agg, includeNames });
@@ -66,7 +73,7 @@ function RestaurantSummary({ lunch, rid, orders, includeNames }: { lunch: Lunch;
       <div className={cx(row, between)}>
         <div className="grid gap-0.5">
           <h3>{restName(rid)}</h3>
-          {r?.phone && <span className={cx(muted, small)}>Tel. <PhoneLink phone={r.phone} /></span>}
+          {r?.phone && <span className={cx(muted, small)}>{t("common.phone")} <PhoneLink phone={r.phone} /></span>}
         </div>
         <CopyButton text={text} preRef={preRef} />
       </div>
@@ -76,7 +83,7 @@ function RestaurantSummary({ lunch, rid, orders, includeNames }: { lunch: Lunch;
             <span className="font-mono font-medium">{a.qty}×</span>
             <span>
               {a.code && <span className={code}>{a.code}</span>} {a.dishName}
-              {a.custom && <> <span className={badge}>nuovo</span></>}
+              {a.custom && <> <span className={badge}>{t("common.new")}</span></>}
               {includeNames && <span className={cx(muted, small)}> — {a.names.join(", ")}</span>}
             </span>
             <span className={num}>{euro(a.unitPrice * a.qty)}</span>
@@ -86,7 +93,7 @@ function RestaurantSummary({ lunch, rid, orders, includeNames }: { lunch: Lunch;
           </div>
         ))}
       </div>
-      <div className={total}><span>Totale {restName(rid)}</span><span className={totalNum}>{euro(sum(orders))}</span></div>
+      <div className={total}><span>{t("summary.totalFor", { name: restName(rid) })}</span><span className={totalNum}>{euro(sum(orders))}</span></div>
       <pre ref={preRef} className={copyText}>{text}</pre>
     </div>
   );
