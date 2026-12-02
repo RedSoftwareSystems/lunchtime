@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { useApp } from "../App";
+import { useAppSelector, useCanWrite, useColleaguesSorted, useLunchOrders, useNavigation, useWrite } from "../state/hooks";
+import { selectCanon, selectLunches, selectNameLabel } from "../state/selectors";
 import { euro, fmtDateLong, isPayerName, ls, personKey, resolveColleague, sum, todayISO, unpaidShares } from "../utils";
 import { LunchCard, QuickAddRestaurant, RestaurantChecks } from "./ui";
 import { PaymentFields, type PaymentDraft } from "./Payment";
@@ -9,7 +10,12 @@ import { bannerDue, bannerInfo, between, btn, btnGhost, btnPrimary, cx, empty, e
 /** Promemoria per chi usa questo dispositivo: cosa deve ancora pagare, o cosa deve ancora ricevere. */
 function MyBalance() {
   const { t } = useTranslation();
-  const { lunches, lunchOrders, colleaguesSorted, nameLabel, openLunch, canon } = useApp();
+  const lunches = useAppSelector(selectLunches);
+  const lunchOrders = useLunchOrders();
+  const colleaguesSorted = useColleaguesSorted();
+  const nameLabel = useAppSelector(selectNameLabel);
+  const canon = useAppSelector(selectCanon);
+  const { openLunch } = useNavigation();
   const raw = ls.get("pranzo-nome", "");
   if (!raw.trim()) return null;
   const me = resolveColleague(raw, colleaguesSorted);
@@ -40,7 +46,9 @@ function MyBalance() {
 
 export default function LunchList() {
   const { t } = useTranslation();
-  const { lunches, canWrite, openLunch } = useApp();
+  const lunches = useAppSelector(selectLunches);
+  const canWrite = useCanWrite();
+  const { openLunch } = useNavigation();
   const [opening, setOpening] = useState(false);
   const open = Object.values(lunches)
     .filter((l) => l.status !== "inviato")
@@ -70,7 +78,10 @@ export default function LunchList() {
 
 function OpenLunchForm({ onDone }: { onDone: (id: string | null) => void }) {
   const { t } = useTranslation();
-  const { write, colleaguesSorted, lunches, openLunch } = useApp();
+  const write = useWrite();
+  const colleaguesSorted = useColleaguesSorted();
+  const lunches = useAppSelector(selectLunches);
+  const { openLunch } = useNavigation();
   const [date, setDate] = useState(todayISO());
   const [rids, setRids] = useState<string[]>([]);
   const [name, setName] = useState(() => ls.get("pranzo-nome", ""));

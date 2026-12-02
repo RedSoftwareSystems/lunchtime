@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useApp } from "../App";
+import { useAppSelector, useColleaguesSorted, useWrite } from "../state/hooks";
+import { selectNameLabel } from "../state/selectors";
 import type { Lunch, PaymentMethod } from "../types";
 import { PAYMENT_METHODS, colleagueOptions, methodsText, payerLinks, resolveColleague } from "../utils";
 import Combobox from "./Combobox";
@@ -56,7 +57,8 @@ export interface PaymentDraft {
 /** Campi "Chi paga" + "Metodi accettati", usati all'apertura del pranzo e nel dettaglio. */
 export function PaymentFields({ value, onChange }: { value: PaymentDraft; onChange: (v: PaymentDraft) => void }) {
   const { t } = useTranslation();
-  const { colleaguesSorted, nameLabel } = useApp();
+  const colleaguesSorted = useColleaguesSorted();
+  const nameLabel = useAppSelector(selectNameLabel);
   const options = useMemo(() => colleagueOptions(colleaguesSorted), [colleaguesSorted]);
   return (
     <div className={grid2}>
@@ -75,7 +77,7 @@ export function PaymentFields({ value, onChange }: { value: PaymentDraft; onChan
 /** Etichette dei metodi accettati: diventano link se chi paga ha salvato il link QR di Satispay/PayPal. */
 export function MethodChips({ lunch, className }: { lunch: Lunch; className: string }) {
   const { t } = useTranslation();
-  const { colleaguesSorted } = useApp();
+  const colleaguesSorted = useColleaguesSorted();
   const links = payerLinks(lunch, colleaguesSorted);
   return <>
     {PAYMENT_METHODS.filter((m) => lunch.paymentMethods?.includes(m.id)).map((m) => {
@@ -90,7 +92,8 @@ export function MethodChips({ lunch, className }: { lunch: Lunch; className: str
 /** Modifica del pagamento dal dettaglio di un pranzo già aperto. */
 export function PaymentEditor({ lunch, onClose }: { lunch: Lunch; onClose: () => void }) {
   const { t } = useTranslation();
-  const { write, colleaguesSorted } = useApp();
+  const write = useWrite();
+  const colleaguesSorted = useColleaguesSorted();
   const [draft, setDraft] = useState<PaymentDraft>({ payer: lunch.payer || "", methods: lunch.paymentMethods || [] });
   const save = async (e: FormEvent) => {
     e.preventDefault();

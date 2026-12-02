@@ -1,6 +1,8 @@
-// Due implementazioni della stessa interfaccia Store:
+// Implementazioni della stessa interfaccia Store, in ordine di scelta:
+// - "api":    servizio REST, se VITE_API_URL è impostato (vedi api.ts)
 // - "shared": database condiviso dell'artifact claude.ai (tutti i colleghi vedono gli stessi dati)
 // - "local":  localStorage, usato in sviluppo (npm run dev) o se il db non è disponibile.
+import { makeApiStore } from "./api";
 import type { CollectionName, Collections, Store, StoreMode } from "./types";
 
 export const COLLECTIONS: CollectionName[] = ["restaurants", "lunches", "orders", "colleagues", "settings"];
@@ -60,6 +62,8 @@ export interface Connection {
 }
 
 export async function connectStore(): Promise<Connection> {
+  const apiUrl = import.meta.env.VITE_API_URL?.trim();
+  if (apiUrl) return { store: makeApiStore(apiUrl), mode: "api", canWrite: true };
   const claude = window.claude;
   if (claude && typeof claude.use === "function") {
     const [db, user] = await Promise.all([

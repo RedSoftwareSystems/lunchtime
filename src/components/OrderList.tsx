@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { useApp } from "../App";
+import { useAppSelector, useRestName, useWrite } from "../state/hooks";
+import { selectNameLabel } from "../state/selectors";
 import type { Order } from "../types";
 import { euro, lineTotal, sum } from "../utils";
 import { ConfirmButton } from "./ui";
@@ -18,7 +19,9 @@ const orow = "grid grid-cols-[minmax(90px,1fr)_minmax(0,2.4fr)_48px_90px_176px] 
 
 export default function OrderList({ orders, multi, editable, editingId, onEdit }: Props) {
   const { t } = useTranslation();
-  const { restName, write, nameLabel } = useApp();
+  const restName = useRestName();
+  const write = useWrite();
+  const nameLabel = useAppSelector(selectNameLabel);
   if (!orders.length) {
     return (
       <div className={empty}>

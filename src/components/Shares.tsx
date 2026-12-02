@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useApp } from "../App";
+import { useAppSelector, useCanWrite, useColleaguesSorted, useRestName, useWrite } from "../state/hooks";
+import { selectCanon, selectNameLabel } from "../state/selectors";
 import type { Lunch } from "../types";
 import { euro, isPaid, isPayerName, lineTotal, ls, payerLinks, peopleText, personKey, resolveColleague, sum, type Person } from "../utils";
 import { CopyButton } from "./ui";
@@ -13,7 +14,12 @@ import { bannerInfo, between, btn, check, copyText, cx, muted, num, panel, pillD
  */
 export default function Shares({ lunch, people, rids }: { lunch: Lunch; people: Person[]; rids: string[] }) {
   const { t } = useTranslation();
-  const { restName, nameLabel, colleaguesSorted, canWrite, write, canon } = useApp();
+  const restName = useRestName();
+  const nameLabel = useAppSelector(selectNameLabel);
+  const colleaguesSorted = useColleaguesSorted();
+  const canWrite = useCanWrite();
+  const write = useWrite();
+  const canon = useAppSelector(selectCanon);
   const preRef = useRef<HTMLPreElement>(null);
   const [me, setMe] = useState(() => ls.get("pranzo-nome", ""));
   const iAmPayer = !!lunch.payer && !!me && isPayerName(lunch, resolveColleague(me, colleaguesSorted), canon);

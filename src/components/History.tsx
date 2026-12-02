@@ -1,11 +1,13 @@
 import { useTranslation } from "react-i18next";
-import { useApp } from "../App";
+import { useAppSelector, useNavigation } from "../state/hooks";
+import { selectLunches } from "../state/selectors";
 import { LunchCard } from "./ui";
 import { empty, emptyTitle } from "../cls";
 
 export default function History() {
   const { t } = useTranslation();
-  const { lunches, openLunch } = useApp();
+  const lunches = useAppSelector(selectLunches);
+  const { openLunch } = useNavigation();
   const past = Object.values(lunches)
     .filter((l) => l.status === "inviato")
     .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));

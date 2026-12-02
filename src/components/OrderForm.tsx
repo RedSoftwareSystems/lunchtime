@@ -1,6 +1,7 @@
 import { useMemo, useRef, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
-import { useApp } from "../App";
+import { useAppSelector, useColleaguesSorted, useRestName, useWrite } from "../state/hooks";
+import { selectNameLabel, selectOrders, selectRestaurants } from "../state/selectors";
 import type { Lunch, MenuItem, Order } from "../types";
 import { byCode, codeKey, colleagueOptions, euro, ls, parsePrice, priceInput, resolveColleague } from "../utils";
 import Combobox, { type ComboOption } from "./Combobox";
@@ -47,7 +48,12 @@ const lookup = "col-span-full flex flex-wrap items-center gap-2.5 rounded-lg bg-
 
 export default function OrderForm({ lunch, rids, draft: d, setDraft }: Props) {
   const { t } = useTranslation();
-  const { restaurants, restName, colleaguesSorted, orders, write, nameLabel } = useApp();
+  const restaurants = useAppSelector(selectRestaurants);
+  const restName = useRestName();
+  const colleaguesSorted = useColleaguesSorted();
+  const orders = useAppSelector(selectOrders);
+  const write = useWrite();
+  const nameLabel = useAppSelector(selectNameLabel);
   const codeRef = useRef<HTMLInputElement>(null);
   const set = (patch: Partial<OrderDraft>) => setDraft((x) => ({ ...x, ...patch, error: "" }));
   const rid = rids.includes(d.rid) ? d.rid : rids[0] || "";

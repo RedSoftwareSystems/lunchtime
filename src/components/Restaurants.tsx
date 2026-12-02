@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useApp } from "../App";
+import { useCanWrite, useRestaurantsSorted, useToast, useWrite } from "../state/hooks";
 import type { MenuItem, Restaurant } from "../types";
 import { byCode, codeKey, parsePaste, parsePrice, priceInput } from "../utils";
 import { ConfirmButton } from "./ui";
@@ -10,7 +10,9 @@ const mrow = "grid grid-cols-[90px_minmax(0,1fr)_100px_auto] items-center gap-2 
 
 export default function Restaurants() {
   const { t } = useTranslation();
-  const { restaurantsSorted: rs, canWrite, write } = useApp();
+  const rs = useRestaurantsSorted();
+  const canWrite = useCanWrite();
+  const write = useWrite();
   const [editing, setEditing] = useState<string | null>(null); // null | "new" | id ristorante
 
   return (
@@ -59,7 +61,8 @@ const menuRow = (m: { code?: string; name?: string; price?: string } = {}): Row 
 
 function RestaurantEditor({ restaurant: r, onClose }: { restaurant?: Restaurant; onClose: () => void }) {
   const { t } = useTranslation();
-  const { write, toast } = useApp();
+  const write = useWrite();
+  const toast = useToast();
   const [name, setName] = useState(r?.name || "");
   const [phone, setPhone] = useState(r?.phone || "");
   const [notes, setNotes] = useState(r?.notes || "");

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useApp } from "../App";
+import { useAppSelector, useCanWrite, useColleaguesSorted, useWrite } from "../state/hooks";
+import { selectEmailDomain } from "../state/selectors";
 import type { Colleague } from "../types";
 import { emailError, normalizeDomain, normalizePayUrl, personKey } from "../utils";
 import { ConfirmButton } from "./ui";
@@ -8,7 +9,10 @@ import { between, btn, btnGhost, btnPrimary, cx, empty, emptyTitle, err, fieldLa
 
 export default function Colleagues() {
   const { t } = useTranslation();
-  const { colleaguesSorted: list, emailDomain, canWrite, write } = useApp();
+  const list = useColleaguesSorted();
+  const emailDomain = useAppSelector(selectEmailDomain);
+  const canWrite = useCanWrite();
+  const write = useWrite();
   const [editing, setEditing] = useState<string | null>(null); // null | "new" | id
   const [domainDraft, setDomainDraft] = useState<string | null>(null);
 
@@ -86,7 +90,9 @@ export default function Colleagues() {
 
 function ColleagueEditor({ colleague: c, onClose }: { colleague?: Colleague; onClose: () => void }) {
   const { t } = useTranslation();
-  const { colleaguesSorted, emailDomain, write } = useApp();
+  const colleaguesSorted = useColleaguesSorted();
+  const emailDomain = useAppSelector(selectEmailDomain);
+  const write = useWrite();
   const [name, setName] = useState(c?.name || "");
   const [nickname, setNickname] = useState(c?.nickname || "");
   const [email, setEmail] = useState(c?.email || "");

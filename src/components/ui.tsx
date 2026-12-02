@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { useApp } from "../App";
+import { useAppSelector, useLunchOrders, useRestName, useRestaurantsSorted, useToast, useWrite } from "../state/hooks";
+import { selectCanon, selectNameLabel } from "../state/selectors";
 import type { Lunch } from "../types";
 import { euro, fmtDay, fmtMon, fmtWeekday, cap, todayISO, lunchRestIds, peopleOf, sum, methodsText, unpaidShares, isPayerName, ls } from "../utils";
 import { btn, btnDanger, btnDangerArmed, btnSmall, check, checkbox, chip, cx, field, mono, muted, num, pillDue, pillOpen, pillSent, row, small } from "../cls";
@@ -20,7 +21,7 @@ export function ConfirmButton({ label, armedLabel, onConfirm }: { label: string;
 
 export function RestaurantChecks({ selected, onToggle, locked = [] }: { selected: string[]; onToggle: (id: string) => void; locked?: string[] }) {
   const { t } = useTranslation();
-  const { restaurantsSorted } = useApp();
+  const restaurantsSorted = useRestaurantsSorted();
   if (!restaurantsSorted.length) return <p className={cx(muted, small)}>{t("ui.noRestaurants")}</p>;
   return (
     <div className="flex flex-wrap gap-2">
@@ -45,7 +46,10 @@ export function StatusPill({ sent }: { sent: boolean }) {
 
 export function LunchCard({ lunch, onOpen }: { lunch: Lunch; onOpen: () => void }) {
   const { t } = useTranslation();
-  const { lunchOrders, restName, nameLabel, canon } = useApp();
+  const lunchOrders = useLunchOrders();
+  const restName = useRestName();
+  const nameLabel = useAppSelector(selectNameLabel);
+  const canon = useAppSelector(selectCanon);
   const orders = lunchOrders(lunch.id);
   const people = peopleOf(orders, canon).length;
   return (
@@ -80,7 +84,7 @@ export function LunchCard({ lunch, onOpen }: { lunch: Lunch; onOpen: () => void 
 
 export function CopyButton({ text, label, preRef }: { text: string; label?: string; preRef?: RefObject<HTMLPreElement> }) {
   const { t } = useTranslation();
-  const { toast } = useApp();
+  const toast = useToast();
   const fallback = () => {
     const pre = preRef?.current;
     if (pre) { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s?.removeAllRanges(); s?.addRange(r); }
@@ -96,7 +100,7 @@ export function CopyButton({ text, label, preRef }: { text: string; label?: stri
 /** Numero da chiamare: link per telefonare (da telefono) + copia; il numero resta selezionabile. */
 export function PhoneLink({ phone }: { phone: string }) {
   const { t } = useTranslation();
-  const { toast } = useApp();
+  const toast = useToast();
   const tel = phone.replace(/[^\d+]/g, "");
   return (
     <span className="inline-flex items-center gap-0.5">
@@ -112,7 +116,7 @@ export function PhoneLink({ phone }: { phone: string }) {
 /** Crea un ristorante (nome + telefono facoltativo, senza menu) e restituisce il suo id a onAdded. */
 export function QuickAddRestaurant({ onAdded }: { onAdded: (id: string, name: string) => void }) {
   const { t } = useTranslation();
-  const { write } = useApp();
+  const write = useWrite();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const add = async () => {
@@ -140,7 +144,8 @@ export function QuickAddRestaurant({ onAdded }: { onAdded: (id: string, name: st
  */
 export function UnpaidBadge({ lunch }: { lunch: Lunch }) {
   const { t } = useTranslation();
-  const { lunchOrders, canon } = useApp();
+  const lunchOrders = useLunchOrders();
+  const canon = useAppSelector(selectCanon);
   const orders = lunchOrders(lunch.id);
   if (!lunch.payer || !orders.length) return null;
   const me = ls.get("pranzo-nome", "").trim();

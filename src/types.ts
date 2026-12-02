@@ -98,4 +98,4 @@ export interface Store {
   del(coll: CollectionName, id: string): Promise<void>;
 }
 
-export type StoreMode = "loading" | "shared" | "local";
+export type StoreMode = "loading" | "api" | "shared" | "local";

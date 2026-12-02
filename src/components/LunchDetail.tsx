@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { useApp, type LunchSub } from "../App";
+import { useAppSelector, useCanWrite, useLunchOrders, useNavigation, useRestName, useWrite } from "../state/hooks";
+import { selectNameLabel, selectRestaurants } from "../state/selectors";
+import type { LunchSub } from "../state/uiSlice";
 import type { Lunch, Order } from "../types";
 import { cap, fmtDateLong, lunchRestIds } from "../utils";
 import { ConfirmButton, PhoneLink, QuickAddRestaurant, RestaurantChecks, StatusPill, UnpaidBadge } from "./ui";
@@ -17,7 +19,13 @@ const subtabCls = (active: boolean) => cx(
 
 export default function LunchDetail({ lunch, initialSub }: { lunch: Lunch; initialSub?: LunchSub }) {
   const { t } = useTranslation();
-  const { lunchOrders, restName, restaurants, canWrite, write, closeLunch, nameLabel } = useApp();
+  const lunchOrders = useLunchOrders();
+  const restName = useRestName();
+  const restaurants = useAppSelector(selectRestaurants);
+  const canWrite = useCanWrite();
+  const write = useWrite();
+  const nameLabel = useAppSelector(selectNameLabel);
+  const { closeLunch } = useNavigation();
   const [sub, setSub] = useState<LunchSub>(initialSub || "ordini");
   const [editRests, setEditRests] = useState(false);
   const [editPay, setEditPay] = useState(false);

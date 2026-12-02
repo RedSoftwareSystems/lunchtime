@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { useApp } from "../App";
+import { useAppSelector, useRestName } from "../state/hooks";
+import { selectCanon, selectNameLabel, selectRestaurants } from "../state/selectors";
 import type { Lunch, Order } from "../types";
 import { MethodChips } from "./Payment";
 import { aggregate, euro, ls, peopleOf, pieces, restaurantText, sum } from "../utils";
@@ -11,7 +12,8 @@ import { badge, between, check, code, copyText, cx, empty, emptyTitle, muted, nu
 export default function Summary({ lunch, orders, rids }: { lunch: Lunch; orders: Order[]; rids: string[] }) {
   const { t } = useTranslation();
   const [includeNames, setIncludeNames] = useState(() => ls.get("pranzo-nomi", "0") === "1");
-  const { nameLabel, canon } = useApp();
+  const nameLabel = useAppSelector(selectNameLabel);
+  const canon = useAppSelector(selectCanon);
 
   if (!orders.length) {
     return (
@@ -56,7 +58,9 @@ export default function Summary({ lunch, orders, rids }: { lunch: Lunch; orders:
 
 function RestaurantSummary({ lunch, rid, orders, includeNames }: { lunch: Lunch; rid: string; orders: Order[]; includeNames: boolean }) {
   const { t } = useTranslation();
-  const { restaurants, restName, nameLabel } = useApp();
+  const restaurants = useAppSelector(selectRestaurants);
+  const restName = useRestName();
+  const nameLabel = useAppSelector(selectNameLabel);
   const preRef = useRef<HTMLPreElement>(null);
   const r = restaurants[rid];
   if (!orders.length) {
