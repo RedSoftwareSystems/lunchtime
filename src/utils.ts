@@ -1,0 +1,209 @@
+// Helper puri: soldi (in centesimi), date, raggruppamenti, testi da copiare.
+import type { Colleague, Lunch, Order, PaymentMethod, Restaurant } from "./types";
+
+export const ls = {
+  get(k: string, d: string): string { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } },
+  set(k: string, v: string): void { try { localStorage.setItem(k, v); } catch { /* storage non disponibile */ } },
+};
+
+const eurFmt = new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" });
+export const euro = (cents: number | null | undefined) => eurFmt.format((cents || 0) / 100);
+
+/** "7,50" | "7.50" | "€ 7" -> 750 centesimi; null se non valido. */
+export function parsePrice(str: string | number | null | undefined): number | null {
+  let s = String(str ?? "").trim().replace(/[€\s]/g, "");
+  if (!s) return null;
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  const n = Number(s);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.round(n * 100);
+}
+export const priceInput = (c: number | null | undefined) => (c == null ? "" : (c / 100).toFixed(2).replace(".", ","));
+
+export function todayISO(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+const dateObj = (iso: string) => new Date(iso + "T12:00:00");
+export const fmtDateLong = (iso: string) => (iso ? dateObj(iso).toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "");
+export const fmtDay = (iso: string) => String(dateObj(iso).getDate());
+export const fmtMon = (iso: string) => dateObj(iso).toLocaleDateString("it-IT", { month: "short" }).replace(".", "");
+export const fmtWeekday = (iso: string) => dateObj(iso).toLocaleDateString("it-IT", { weekday: "long" });
+export const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+
+export const personKey = (n: string | undefined) => String(n || "").trim().toLowerCase().replace(/\s+/g, " ");
+export const codeKey = (c: string | undefined) => String(c || "").trim().toLowerCase();
+export const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "it", { sensitivity: "base" });
+
+type Coded = { code?: string; name?: string; dishName?: string };
+export const byCode = (a: Coded, b: Coded) =>
+  String(a.code || "~").localeCompare(String(b.code || "~"), "it", { numeric: true }) ||
+  String(a.dishName ?? a.name ?? "").localeCompare(String(b.dishName ?? b.name ?? ""), "it");
+
+/** Trasforma un nome salvato nel nome da mostrare. */
+export type NameLabel = (name: string) => string;
+export const plainName: NameLabel = (n) => n.trim();
+
+/** "Maria Rossi" -> "Mari" se il collega ha un soprannome (si mostra solo quello). */
+export function makeNameLabel(list: { name: string; nickname?: string }[]): NameLabel {
+  const nick = new Map(list.filter((c) => c.nickname).map((c) => [personKey(c.name), c.nickname!]));
+  return (name) => {
+    const n = name.trim();
+    const k = nick.get(personKey(n));
+    return k || n;
+  };
+}
+
+export const lineTotal = (o: Order) => (o.unitPrice || 0) * (o.qty || 0);
+export const sum = (orders: Order[]) => orders.reduce((t, o) => t + lineTotal(o), 0);
+export const pieces = (orders: Order[]) => orders.reduce((t, o) => t + (o.qty || 0), 0);
+
+export interface Person {
+  name: string;
+  orders: Order[];
+}
+export function peopleOf(orders: Order[], canon: NameLabel = plainName): Person[] {
+  const m = new Map<string, Person>();
+  for (const o of orders) {
+    const name = canon(o.colleague);
+    const k = personKey(name);
+    if (!m.has(k)) m.set(k, { name, orders: [] });
+    m.get(k)!.orders.push(o);
+  }
+  return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, "it"));
+}
+
+export interface AggregatedLine {
+  key: string;
+  code: string;
+  dishName: string;
+  unitPrice: number;
+  custom: boolean;
+  qty: number;
+  notes: { text: string; qty: number; who: string }[];
+  names: string[];
+}
+/** Righe per il ristorante: stessi codice+pietanza+prezzo sommati. */
+export function aggregate(orders: Order[], label: NameLabel = plainName): AggregatedLine[] {
+  const m = new Map<string, AggregatedLine>();
+  for (const o of orders) {
+    const k = `${codeKey(o.code)}|${o.dishName}|${o.unitPrice}`;
+    if (!m.has(k)) m.set(k, { key: k, code: o.code, dishName: o.dishName, unitPrice: o.unitPrice, custom: o.custom, qty: 0, notes: [], names: [] });
+    const a = m.get(k)!;
+    a.qty += o.qty;
+    const who = label(o.colleague);
+    a.names.push(o.qty > 1 ? `${who} ×${o.qty}` : who);
+    if (o.note) a.notes.push({ text: o.note, qty: o.qty, who });
+  }
+  return [...m.values()].sort(byCode);
+}
+
+/** Ristoranti del pranzo + eventuali ristoranti tolti che hanno ancora ordini. */
+export function lunchRestIds(lunch: Lunch, orders: Order[]): string[] {
+  const ids = [...(lunch.restaurantIds || [])];
+  for (const o of orders) if (!ids.includes(o.restaurantId)) ids.push(o.restaurantId);
+  return ids;
+}
+
+export interface MenuRowInput { code: string; name: string; price: string }
+/** Testo incollato "codice;pietanza;prezzo" (o con tab) -> righe del menu. */
+export function parsePaste(text: string): { rows: MenuRowInput[]; bad: string[] } {
+  const rows: MenuRowInput[] = [], bad: string[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const parts = line.split(/\t|;/).map((s) => s.trim());
+    if (parts.length < 3) { bad.push(line); continue; }
+    const price = parts[parts.length - 1], code = parts[0], name = parts.slice(1, -1).join(" ");
+    if (parsePrice(price) == null || !name) { bad.push(line); continue; }
+    rows.push({ code, name, price });
+  }
+  return { rows, bad };
+}
+
+export function restaurantText(p: { date: string; restaurant?: Restaurant; name: string; agg: AggregatedLine[]; includeNames: boolean }): string {
+  const { date, restaurant, name, agg, includeNames } = p;
+  const lines = [`Ordine pranzo · ${fmtDateLong(date)}`, name + (restaurant?.phone ? ` (${restaurant.phone})` : ""), ""];
+  for (const a of agg) {
+    lines.push(`${a.qty} × ${a.code ? `[${a.code}] ` : ""}${a.dishName}` + (includeNames ? ` (${a.names.join(", ")})` : ""));
+    for (const n of a.notes) lines.push(`    · ${n.text}${n.qty > 1 ? ` (×${n.qty})` : ""}${includeNames ? ` – ${n.who}` : ""}`);
+  }
+  const count = agg.reduce((t, a) => t + a.qty, 0);
+  const tot = agg.reduce((t, a) => t + a.qty * a.unitPrice, 0);
+  lines.push("", `Totale: ${euro(tot)} · ${count} ${count === 1 ? "piatto" : "piatti"}`);
+  return lines.join("\n");
+}
+
+export const PAYMENT_METHODS: { id: PaymentMethod; label: string }[] = [
+  { id: "satispay", label: "Satispay" },
+  { id: "paypal", label: "PayPal" },
+  { id: "contanti", label: "Contanti" },
+];
+const methodLabel = (m: PaymentMethod) => PAYMENT_METHODS.find((x) => x.id === m)?.label ?? m;
+/** "Satispay, PayPal o Contanti" */
+export function methodsText(methods: PaymentMethod[] | undefined): string {
+  const ls = PAYMENT_METHODS.filter((m) => methods?.includes(m.id)).map((m) => methodLabel(m.id));
+  return ls.length <= 1 ? ls.join("") : `${ls.slice(0, -1).join(", ")} o ${ls[ls.length - 1]}`;
+}
+/** "Paga Maria Rossi · rimborsi con Satispay o Contanti", "" se non impostato */
+export function paymentLine(lunch: Pick<Lunch, "payer" | "paymentMethods">, label: NameLabel = plainName): string {
+  const m = methodsText(lunch.paymentMethods);
+  if (!lunch.payer && !m) return "";
+  return [lunch.payer ? `Paga ${label(lunch.payer)}` : "", m ? `rimborsi con ${m}` : ""].filter(Boolean).join(" · ");
+}
+
+export function peopleText(lunch: Lunch, people: Person[], label: NameLabel = plainName, canon: NameLabel = plainName): string {
+  const date = lunch.date;
+  const lines = [`Quote pranzo · ${fmtDateLong(date)}`, ""];
+  for (const p of people) {
+    const st = isPayerName(lunch, p.name, canon) ? " (incassa)" : isPaid(lunch, p.name, canon) ? " ✓ pagato" : "";
+    lines.push(`${label(p.name)}: ${euro(sum(p.orders))}${st}`);
+  }
+  lines.push("", `Totale: ${euro(people.reduce((t, p) => t + sum(p.orders), 0))}`);
+  const pay = paymentLine(lunch, label);
+  if (pay) lines.push(pay.charAt(0).toUpperCase() + pay.slice(1));
+  return lines.join("\n");
+}
+
+/** "@Azienda.IT " -> "azienda.it" */
+export const normalizeDomain = (d: string) => d.trim().toLowerCase().replace(/^@+/, "");
+
+/** Messaggio d'errore per una mail aziendale non valida, "" se va bene. */
+export function emailError(email: string, domain: string): string {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "Scrivi una mail valida, es. nome.cognome@azienda.it.";
+  if (domain && !email.endsWith("@" + domain)) return `Serve la mail aziendale: deve finire con @${domain}.`;
+  return "";
+}
+
+/** Opzioni della tendina colleghi: nome, soprannome tra virgolette, mail. */
+export function colleagueOptions(list: Colleague[]) {
+  // Nel campo va il soprannome; al salvataggio resolveColleague lo trasforma nel nome completo.
+  return list.map((c) => (c.nickname ? { value: c.nickname, label: c.name, hint: c.email } : { value: c.name, hint: c.email }));
+}
+
+/** Testo scritto nel campo -> nome del collega: un soprannome viene sostituito dal nome completo. */
+export function resolveColleague(text: string, list: Colleague[]): string {
+  const t = text.trim().replace(/\s+/g, " ");
+  // "Mari (Maria Rossi)", come lo mostra il campo dopo la scelta dalla tendina
+  const m = /^(.+?)\s*\((.+)\)$/.exec(t);
+  if (m) {
+    const byName = list.find((c) => personKey(c.name) === personKey(m[2]));
+    if (byName) return byName.name;
+  }
+  const k = personKey(t);
+  const hit = list.find((c) => personKey(c.name) === k || (c.nickname && personKey(c.nickname) === k));
+  return hit ? hit.name : t;
+}
+
+/** true se questo collega è chi paga il pranzo (la sua quota non va rimborsata). */
+export const isPayerName = (lunch: Pick<Lunch, "payer">, name: string, canon: NameLabel = plainName) =>
+  !!lunch.payer && personKey(canon(lunch.payer)) === personKey(canon(name));
+/** true se chi paga ha segnato la quota di questo collega come pagata. */
+export const isPaid = (lunch: Pick<Lunch, "paid">, name: string, canon: NameLabel = plainName) =>
+  !!(lunch.paid?.[personKey(canon(name))] ?? lunch.paid?.[personKey(name)]);
+
+/** Quote non ancora segnate come pagate (solo se chi paga è impostato; chi paga è escluso). */
+export function unpaidShares(lunch: Lunch, orders: Order[], canon: NameLabel = plainName): Person[] {
+  if (!lunch.payer) return [];
+  return peopleOf(orders, canon).filter((p) => !isPayerName(lunch, p.name, canon) && !isPaid(lunch, p.name, canon) && sum(p.orders) > 0);
+}

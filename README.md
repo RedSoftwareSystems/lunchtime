@@ -1,0 +1,36 @@
+# LunchTime
+
+Piccola webapp React + TypeScript (Vite) per raccogliere gli ordini del pranzo tra colleghi.
+
+- Un collega **apre un pranzo**: sceglie la data e uno o più ristoranti, e (anche dopo) **chi paga** e i **metodi di rimborso accettati** (Satispay, PayPal, Contanti).
+- Nella pagina del pranzo c'è il **telefono per ordinare** di ogni ristorante (link per chiamare + Copia).
+- Ognuno aggiunge i propri piatti: **Collega** si sceglie dalla tendina dei colleghi registrati o si scrive a mano;
+  **Codice pietanza** (obbligatorio) si sceglie dal menu o si scrive. Un codice nuovo chiede nome e prezzo e viene salvato nel menu del ristorante.
+- **Riepilogo**: una lista per ristorante pronta da copiare, quota di ciascun collega, totale.
+- **Ristoranti**: menu facoltativo (codice, pietanza, prezzo), importabile incollando righe `codice;pietanza;prezzo`.
+- **Colleghi**: nome, soprannome facoltativo (si cerca anche per soprannome) e mail aziendale; il dominio aziendale (es. `azienda.it`) si imposta nella stessa sezione e le mail fuori dominio vengono rifiutate.
+- **Storico** dei pranzi segnati come inviati.
+
+## Sviluppo
+
+```bash
+npm install
+npm run dev        # sviluppo
+npm run typecheck  # solo controllo TypeScript
+```
+
+In locale i dati restano nel `localStorage` del browser (banner "Modalità locale").
+
+## Pubblicazione
+
+`npm run build` produce `dist/` con `assets/app.js`, `assets/app.css` e `artifact.html`.
+La versione condivisa è pubblicata come artifact claude.ai con il database condiviso (`db`):
+`src/store.ts` usa quello quando disponibile, altrimenti il `localStorage`.
+
+## Struttura
+
+- `src/types.ts` – modello dati (ristoranti, pranzi, ordini, colleghi, impostazioni)
+- `src/store.ts` – accesso ai dati (database condiviso o localStorage)
+- `src/utils.ts` – prezzi in centesimi, date, raggruppamenti, testi da copiare
+- `src/App.tsx` – tab, stato globale, connessione ai dati
+- `src/components/` – lista pranzi, dettaglio, form ordine, riepilogo, ristoranti, colleghi, storico, `Combobox` (tendina con ricerca)
